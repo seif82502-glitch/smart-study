@@ -1,0 +1,11 @@
+﻿{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "smart-study",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  }
+}
