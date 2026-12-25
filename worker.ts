@@ -19,7 +19,7 @@ function getApiHandler(env: Env): Promise<ApiHandler> {
       process.env.SQL_PORT = databaseUrl.port || "5432";
       process.env.SQL_USER = decodeURIComponent(databaseUrl.username);
       process.env.SQL_PASSWORD = decodeURIComponent(databaseUrl.password);
-      process.env.SQL_DB_NAME = decodeURIComponent(databaseUrl.pathname.replace(/^\\//, ""));
+      process.env.SQL_DB_NAME = decodeURIComponent(databaseUrl.pathname.replace(/^\//, ""));
       process.env.NODE_ENV = "production";
       process.env.CLOUDFLARE_WORKER = "true";
       process.env.UPLOADS_DIR = "/tmp/smart-study/uploads";
