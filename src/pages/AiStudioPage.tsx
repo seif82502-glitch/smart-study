@@ -438,45 +438,6 @@ export const AiStudioPage: React.FC = () => {
         </div>
       </section>
 
-      {activeTab === 'tutor' && (ministryResources.length > 0 || ministryResourcesError) && (
-        <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            {t('روابط كتب الوزارة المدرجة', 'Ministry-listed textbook links')}
-          </h2>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            {t(
-              'هذه روابط للمراجع المدرجة في فهرس الوزارة؛ لم يُفهرس محتواها داخل المعلم الذكي.',
-              'These links are listed in the Ministry catalog; their contents have not been indexed by the tutor.'
-            )}
-          </p>
-          {ministryResourcesError ? (
-            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-              {t('تعذر تحميل روابط فهرس الوزارة.', 'Could not load Ministry catalog links.')}
-            </p>
-          ) : (
-            <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-medium text-[#0E5A6D] dark:text-[#4DD0E1]">
-                {t('عرض الموارد المتاحة', 'Browse available resources')} ({ministryResources.length})
-              </summary>
-              <ul className="mt-2 space-y-1.5">
-                {ministryResources.map((resource, index) => (
-                  <li key={`${resource.sourceUrl}-${index}`}>
-                    <a
-                      href={resource.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline"
-                    >
-                      {resource.subjectNameAr} — {resource.resourceTitleAr}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
-      )}
-
       {/* TAB A: AI Study Tutor (RAG Multi-turn Chat) */}
       {activeTab === 'tutor' && (
         <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col h-[68vh] min-h-[480px] overflow-hidden">
