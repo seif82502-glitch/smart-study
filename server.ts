@@ -5,7 +5,6 @@ import multer from 'multer';
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'node:crypto';
-import { createServer as createViteServer } from 'vite';
 import { and, desc, eq, gt, ilike, inArray, or } from 'drizzle-orm';
 import { db } from './src/db/index.ts';
 import {
@@ -69,11 +68,16 @@ const CURRICULUM_DIR = path.resolve(APP_ROOT, 'curriculum');
 const CURRICULUM_STORAGE_DIR = path.resolve(
   process.env.CURRICULUM_STORAGE_DIR || CURRICULUM_DIR
 );
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-fs.mkdirSync(CURRICULUM_STORAGE_DIR, { recursive: true });
 
 const pdfStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+  destination: (_req, _file, cb) => {
+    try {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      cb(null, UPLOADS_DIR);
+    } catch (error) {
+      cb(error as Error, UPLOADS_DIR);
+    }
+  },
   filename: (_req, file, cb) => {
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
     cb(null, `${Date.now()}_${safeName}`);
@@ -2514,27 +2518,35 @@ async function createApp() {
     }
   });
 
-  // Frontend serving (Vite dev middleware in dev, dist/ static in production)
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+  // The Worker serves frontend assets through the ASSETS binding.
+  // Keep the existing Vite/static server path for local Node.js development.
+  if (process.env.CLOUDFLARE_WORKER !== 'true') {
+    if (process.env.NODE_ENV !== 'production') {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distPath = path.resolve(process.cwd(), 'dist');
+      app.use(express.static(distPath));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Smart Study Egyptian Education Platform listening on http://0.0.0.0:${PORT}`);
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Smart Study Egyptian Education Platform listening on http://0.0.0.0:${PORT}`);
-  });
+  return app;
 }
 
-createApp().catch((err) => {
-  console.error('Fatal server startup error:', err);
-  process.exit(1);
-});
+if (process.env.CLOUDFLARE_WORKER !== 'true') {
+  createApp().catch((err) => {
+    console.error('Fatal server startup error:', err);
+    process.exit(1);
+  });
+}
