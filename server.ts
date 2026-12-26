@@ -256,7 +256,48 @@ async function validateCurriculumSelection(params: {
 async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '5mb' }));
+  // Cloudflare Workers compatibility: Express's built-in JSON parser loads
+  // body-parser/raw-body/iconv-lite, which is not Worker-safe in this bundle.
+  // Parse JSON directly from the Node request stream instead.
+  app.use(async (req, res, next) => {
+    const contentType = req.headers['content-type'] || '';
+    if (!/^application\\/(?:[a-z0-9.+-]*\\+)?json(?:\\s*;|$)/i.test(contentType)) {
+      return next();
+    }
+
+    try {
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      for await (const chunk of req) {
+        const bytes = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : new Uint8Array(chunk);
+        totalBytes += bytes.byteLength;
+        if (totalBytes > 5 * 1024 * 1024) {
+          res.status(413).json({ error: 'Request body exceeds the 5 MB limit.' });
+          return;
+        }
+        chunks.push(bytes);
+      }
+
+      if (totalBytes === 0) {
+        req.body = {};
+      } else {
+        const bodyBytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bodyBytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        req.body = JSON.parse(new TextDecoder().decode(bodyBytes));
+      }
+      next();
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        res.status(400).json({ error: 'Invalid JSON request body.' });
+        return;
+      }
+      next(error);
+    }
+  });
 
   // Rate limiting for API endpoints
   const apiLimiter = rateLimit({
