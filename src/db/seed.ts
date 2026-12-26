@@ -294,7 +294,27 @@ export async function runIdempotentSeed(): Promise<void> {
       });
     }
   } catch (error) {
-    console.error('Database seed failed:', error);
+    const detail = error instanceof Error
+      ? {
+          name: error.name,
+          message: error.message,
+          code: (error as NodeJS.ErrnoException).code,
+          severity: (error as any).severity,
+          detail: (error as any).detail,
+          hint: (error as any).hint,
+          constraint: (error as any).constraint,
+          cause: error.cause instanceof Error
+            ? {
+                name: error.cause.name,
+                message: error.cause.message,
+                code: (error.cause as NodeJS.ErrnoException).code,
+                stack: error.cause.stack,
+              }
+            : error.cause,
+          stack: error.stack,
+        }
+      : { value: String(error) };
+    console.error('Database seed failed:', JSON.stringify(detail));
     throw new Error('Failed to initialize curriculum catalog.', { cause: error });
   }
 }
