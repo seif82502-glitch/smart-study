@@ -46,7 +46,10 @@ export default {
         const handleApi = await getApiHandler(env);
         return await handleApi(request);
       } catch (error) {
-        console.error("Smart Study API initialization failed:", error);
+        const detail = error instanceof Error
+          ? { name: error.name, message: error.message, stack: error.stack, cause: error.cause instanceof Error ? { name: error.cause.name, message: error.cause.message, stack: error.cause.stack } : error.cause }
+          : { value: String(error) };
+        console.error("Smart Study API initialization failed:", JSON.stringify(detail));
         return Response.json(
           { error: "The Smart Study API could not start. Check the database connection and Worker configuration." },
           { status: 503 },
