@@ -128,7 +128,6 @@ export const CurriculumPage: React.FC = () => {
   const [subjectsList, setSubjectsList] = useState<SubjectSummary[]>([]);
   const [detail, setDetail] = useState<SubjectDetailData | null>(null);
   const [ministryBooks, setMinistryBooks] = useState<MinistryCatalogBook[]>([]);
-  const [masteryAssessments, setMasteryAssessments] = useState<MinistryCatalogBook[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [prepImgErr, setPrepImgErr] = useState(false);
@@ -172,7 +171,6 @@ export const CurriculumPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     setMinistryBooks([]);
-    setMasteryAssessments([]);
     setCatalogError(null);
     cachedFetch(
       `/api/curriculum/textbooks?grade=${encodeURIComponent(selectedGrade)}&year=${encodeURIComponent(selectedYear)}&term=${selectedTerm}`
@@ -186,7 +184,6 @@ export const CurriculumPage: React.FC = () => {
         if (active) {
           const items = (data.items ?? []) as MinistryCatalogBook[];
           setMinistryBooks(items.filter((item) => item.sourceStatus === 'curated_index'));
-          setMasteryAssessments(items.filter((item) => item.sourceStatus === 'listed_by_ministry'));
         }
       })
       .catch((error: unknown) => {
@@ -544,54 +541,6 @@ export const CurriculumPage: React.FC = () => {
         </button>
       </section>
 
-      {masteryAssessments.length > 0 && (
-        <section className="space-y-4" aria-labelledby="mastery-assessments-heading">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 id="mastery-assessments-heading" className="text-lg font-bold text-slate-900 dark:text-white">
-                {t('تقييمات الإتقان', 'Mastery Assessments')}
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {t('التقييمات الأسبوعية والمواد الرسمية المرتبطة بها لهذا الصف والترم.', 'Official weekly assessment resources for this grade and term.')}
-              </p>
-            </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-              {masteryAssessments.length} {t('تقييم', 'assessments')}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {masteryAssessments.map((assessment, index) => (
-              <article
-                key={`${assessment.sourceUrl}-${index}`}
-                className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {assessment.gradeNameAr}
-                    {' · '}
-                    {assessment.termNameAr}
-                  </div>
-                  <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">
-                    {assessment.subjectNameAr}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {assessment.resourceTitleAr}
-                  </p>
-                </div>
-                <a
-                  href={assessment.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-between gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline"
-                >
-                  <span>{t('فتح التقييم في علامة تبويب جديدة', 'Open assessment in new tab')}</span>
-                  <ExternalLink className="w-4 h-4 shrink-0" />
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="space-y-4" aria-labelledby="ministry-books-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
