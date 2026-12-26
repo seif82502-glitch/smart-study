@@ -17,16 +17,24 @@ import {
   SEED_GRADES,
 } from './seed-data.ts';
 
-let seedPromise: Promise<void> | null = null;
+let seedComplete = false;
+let seedInProgress = false;
 
 export async function ensureSeeded(): Promise<void> {
-  if (!seedPromise) {
-    seedPromise = runIdempotentSeed().catch((err) => {
-      seedPromise = null;
-      throw err;
-    });
+  // Share only simple state between Worker requests, never a pending Promise
+  // whose continuation belongs to another request context.
+  while (seedInProgress) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 25));
   }
-  return seedPromise;
+  if (seedComplete) return;
+
+  seedInProgress = true;
+  try {
+    await runIdempotentSeed();
+    seedComplete = true;
+  } finally {
+    seedInProgress = false;
+  }
 }
 
 export async function runIdempotentSeed(): Promise<void> {
