@@ -546,7 +546,7 @@ export const CurriculumPage: React.FC = () => {
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {t(
-                'الفهرس محفوظ محلياً؛ تفتح الكتب من مصدر الوزارة ولا تُحفظ ملفات PDF في المنصة.',
+                'The catalog is stored locally. Links open their original sources in a new tab; PDF files are not stored in this app.',
                 'The catalog is stored locally. Books open from the Ministry; PDF files are not stored in this app.'
               )}
             </p>
@@ -588,7 +588,7 @@ export const CurriculumPage: React.FC = () => {
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {book.resourceTitleAr}
                     {' · '}
-                    {t('مدرج في فهرس الوزارة', 'Listed in Ministry catalog')}
+                    {t('{book.sourceStatus === 'listed_by_ministry' ? t('مدرج في فهرس الوزارة', 'Listed in Ministry catalog') : t('فهرس خارجي لروابط كتب الوزارة', 'Third-party index of Ministry-hosted books')}', 'Listed in Ministry catalog')}
                   </p>
                 </div>
                 <a
@@ -597,7 +597,7 @@ export const CurriculumPage: React.FC = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-between gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline"
                 >
-                  <span>{t('فتح من موقع الوزارة', 'Open on Ministry site')}</span>
+                  <span>{book.sourceStatus === 'listed_by_ministry' ? t('فتح من موقع الوزارة', 'Open on Ministry site') : t('فتح فهرس الكتب', 'Open textbook index')}</span>
                   <ExternalLink className="w-4 h-4 shrink-0" />
                 </a>
               </article>
