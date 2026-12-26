@@ -18,8 +18,7 @@
     "test:teamily": "tsx --test server/teamilyClient.test.ts",
     "test:local-auth": "tsx --test server/localAuth.test.ts",
     "test:password-reset": "tsx --test server/emailService.test.ts",
-    "postinstall": "node scripts/patch-iconv-lite.mjs",
-    "prebuild": "node scripts/import-ministry-textbook-catalog.mjs 2026-2027"
+    "postinstall": "node scripts/patch-iconv-lite.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.4.0",
