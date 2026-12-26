@@ -546,8 +546,8 @@ export const CurriculumPage: React.FC = () => {
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {t(
-                'The catalog is stored locally. Links open their original sources in a new tab; PDF files are not stored in this app.',
-                'The catalog is stored locally. Books open from the Ministry; PDF files are not stored in this app.'
+                'الفهرس محفوظ محلياً. تفتح الروابط من مصادرها الأصلية في علامة تبويب جديدة؛ ولا تُحفظ ملفات PDF داخل المنصة.',
+                'The catalog is stored locally. Links open their original sources in a new tab; PDF files are not stored in this app.'
               )}
             </p>
           </div>
@@ -588,7 +588,9 @@ export const CurriculumPage: React.FC = () => {
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {book.resourceTitleAr}
                     {' · '}
-                    {t('{book.sourceStatus === 'listed_by_ministry' ? t('مدرج في فهرس الوزارة', 'Listed in Ministry catalog') : t('فهرس خارجي لروابط كتب الوزارة', 'Third-party index of Ministry-hosted books')}', 'Listed in Ministry catalog')}
+                    {book.sourceStatus === 'listed_by_ministry'
+                      ? t('مدرج في فهرس الوزارة', 'Listed in Ministry catalog')
+                      : t('فهرس خارجي لروابط كتب الوزارة', 'Third-party index of Ministry-hosted books')}
                   </p>
                 </div>
                 <a
