@@ -317,7 +317,7 @@ export class TeamilyAgentClient {
     this.serverKey = options.serverKey ?? process.env.TEAMILY_SERVER_KEY;
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
     this.agentId = options.agentId ?? process.env.TEAMILY_AGENT_ID ?? DEFAULT_AGENT_ID;
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.pollIntervalMs = options.pollIntervalMs ?? 750;
     this.maxPollDurationMs = options.maxPollDurationMs ?? 30_000;
     this.requestTimeoutMs = options.requestTimeoutMs ?? 90_000;
