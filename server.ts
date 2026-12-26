@@ -261,7 +261,7 @@ async function createApp() {
   // Parse JSON directly from the Node request stream instead.
   app.use(async (req, res, next) => {
     const contentType = req.headers['content-type'] || '';
-    if (!/^application\\/(?:[a-z0-9.+-]*\\+)?json(?:\\s*;|$)/i.test(contentType)) {
+    if (!/^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|$)/i.test(contentType)) {
       return next();
     }
 
