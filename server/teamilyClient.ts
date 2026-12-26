@@ -314,7 +314,7 @@ export class TeamilyAgentClient {
   private readonly createIdempotencyKey: () => string;
 
   constructor(options: TeamilyClientOptions = {}) {
-    this.serverKey = options.serverKey ?? process.env.TEAMILY_SERVER_KEY;
+    this.serverKey = (options.serverKey ?? process.env.TEAMILY_SERVER_KEY)?.replace(/^\\uFEFF/, '').trim();
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
     this.agentId = options.agentId ?? process.env.TEAMILY_AGENT_ID ?? DEFAULT_AGENT_ID;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
@@ -411,7 +411,7 @@ export class TeamilyAgentClient {
     try {
       return await this.fetchImpl(url, {
         ...init,
-        redirect: 'error',
+        redirect: 'follow',
         signal: AbortSignal.timeout(this.requestTimeoutMs),
         headers: {
           ...Object.fromEntries(new Headers(init.headers).entries()),
