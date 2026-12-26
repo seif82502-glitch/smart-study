@@ -40,6 +40,7 @@ import {
   solveStudentProblem,
 } from './server/aiService.ts';
 import { TeamilyClientError } from './server/teamilyClient.ts';
+import ministryCatalog2026_2027 from './curriculum/catalogs/2026-2027.json';
 import { isVerifiedMoeUrl, runMoePortalDiscovery } from './server/moeService.ts';
 import {
   assertPasswordResetEmailConfigured,
@@ -167,6 +168,23 @@ interface MinistryCatalogSubject {
   gradeCode: string;
   subjectNameAr: string;
   sourceStatus: string;
+  term: number;
+}
+
+interface MinistryCatalog {
+  source: string;
+  items: MinistryCatalogSubject[];
+}
+
+// Bundle catalog JSON into the Worker: its runtime filesystem does not contain
+// the repository's curriculum directory after deployment.
+const MINISTRY_CATALOGS: Record<string, MinistryCatalog> = {
+  '2026-2027': ministryCatalog2026_2027 as MinistryCatalog,
+};
+
+function getMinistryCatalog(academicYear: string): MinistryCatalog | null {
+  if (!/^\\d{4}-\\d{4}$/.test(academicYear)) return null;
+  return MINISTRY_CATALOGS[academicYear] ?? null;
 }
 
 function isMinistryCatalogSubject(value: unknown): value is MinistryCatalogSubject {
@@ -180,21 +198,11 @@ function isMinistryCatalogSubject(value: unknown): value is MinistryCatalogSubje
 }
 
 function getMinistryCatalogSubjectNames(gradeCode: string, academicYear: string): string[] {
-  if (!/^\d{4}-\d{4}$/.test(academicYear)) return [];
-  const catalogPath = path.join(CURRICULUM_DIR, 'catalogs', `${academicYear}.json`);
-  if (!fs.existsSync(catalogPath)) return [];
-
-  const catalog: unknown = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-  if (
-    typeof catalog !== 'object' ||
-    catalog === null ||
-    !('items' in catalog) ||
-    !Array.isArray(catalog.items) ||
-    !catalog.items.every(isMinistryCatalogSubject)
-  ) {
+  const catalog = getMinistryCatalog(academicYear);
+  if (!catalog) return [];
+  if (!Array.isArray(catalog.items) || !catalog.items.every(isMinistryCatalogSubject)) {
     throw new Error(`Ministry catalog for ${academicYear} has an invalid format.`);
   }
-
   return catalog.items
     .filter((item) => item.gradeCode === gradeCode)
     .map((item) => item.subjectNameAr);
@@ -595,14 +603,15 @@ export async function createApp() {
       const selectionError = await validateCurriculumSelection({ gradeCode, academicYear, term });
       if (selectionError) return res.status(400).json({ error: selectionError });
 
-      const catalogPath = path.join(CURRICULUM_DIR, 'catalogs', `${academicYear}.json`);
-      if (!fs.existsSync(catalogPath)) {
+      const catalog = getMinistryCatalog(academicYear);
+      if (!catalog) {
         return res.status(404).json({ error: `No local Ministry catalog is available for ${academicYear}.` });
       }
-
-      const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+      if (!Array.isArray(catalog.items) || !catalog.items.every(isMinistryCatalogSubject)) {
+        throw new Error(`Ministry catalog for ${academicYear} has an invalid format.`);
+      }
       const items = catalog.items.filter(
-        (item: { gradeCode: string; term: number }) => item.gradeCode === gradeCode && item.term === term
+        (item) => item.gradeCode === gradeCode && item.term === term
       );
       res.json({
         academicYear,
