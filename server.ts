@@ -253,7 +253,7 @@ async function validateCurriculumSelection(params: {
   return null;
 }
 
-async function createApp() {
+export async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   // Cloudflare Workers compatibility: Express's built-in JSON parser loads
