@@ -21,6 +21,18 @@ import { Skeleton } from '../components/Skeleton';
 
 const BANNER_IMG = '/src/assets/images/moe_assessments_banner_1794931541870.jpg';
 
+interface MinistryCatalogAssessment {
+  gradeCode: string;
+  gradeNameAr: string;
+  term: number;
+  termNameAr: string;
+  subjectNameAr: string;
+  resourceTitleAr: string;
+  format: string;
+  sourceUrl: string;
+  sourceStatus: string;
+}
+
 interface AssessmentItem {
   id: number;
   titleAr: string;
@@ -68,6 +80,7 @@ export const AssessmentsPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>('all');
 
   const [items, setItems] = useState<AssessmentItem[]>([]);
+  const [ministryAssessments, setMinistryAssessments] = useState<MinistryCatalogAssessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [bannerFailed, setBannerFailed] = useState(false);
 
@@ -97,6 +110,29 @@ export const AssessmentsPage: React.FC = () => {
       active = false;
     };
   }, [selectedGrade, selectedTerm, selectedYear, typeFilter]);
+
+  useEffect(() => {
+    let active = true;
+    setMinistryAssessments([]);
+    cachedFetch(
+      `/api/curriculum/textbooks?grade=${encodeURIComponent(selectedGrade)}&year=${encodeURIComponent(selectedYear)}&term=${selectedTerm}`
+    )
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to load Ministry assessments.');
+        return data;
+      })
+      .then((data) => {
+        if (active) {
+          const catalogItems = (data.items ?? []) as MinistryCatalogAssessment[];
+          setMinistryAssessments(catalogItems.filter((item) => item.sourceStatus === 'listed_by_ministry'));
+        }
+      })
+      .catch((error) => console.error('Ministry assessments catalog error:', error));
+    return () => {
+      active = false;
+    };
+  }, [selectedGrade, selectedYear, selectedTerm]);
 
   const launchBuiltInPractice = (item: AssessmentItem) => {
     const questions = item.practiceQuestionsJson.map((q) => ({
@@ -281,6 +317,55 @@ export const AssessmentsPage: React.FC = () => {
           ))}
         </div>
       </section>
+
+      {ministryAssessments.length > 0 && (
+        <section className="space-y-4" aria-labelledby="mastery-assessments-heading">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="mastery-assessments-heading" className="text-lg font-bold text-slate-900 dark:text-white">
+                {t('تقييمات الإتقان', 'Mastery Assessments')}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {t('التقييمات الأسبوعية والرسمية المدرجة في فهرس الوزارة لهذا الصف والترم.', 'Weekly and official assessments listed in the Ministry catalog for this grade and term.')}
+              </p>
+            </div>
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+              {ministryAssessments.length} {t('تقييم', 'assessments')}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {ministryAssessments.map((assessment, index) => (
+              <article
+                key={`${assessment.sourceUrl}-${index}`}
+                className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4"
+              >
+                <div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {assessment.gradeNameAr}
+                    {' · '}
+                    {assessment.termNameAr}
+                  </div>
+                  <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">
+                    {assessment.subjectNameAr}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {assessment.resourceTitleAr}
+                  </p>
+                </div>
+                <a
+                  href={assessment.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-between gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline"
+                >
+                  <span>{t('فتح التقييم في علامة تبويب جديدة', 'Open assessment in new tab')}</span>
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {practiceError && (
         <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 flex items-start justify-between gap-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
