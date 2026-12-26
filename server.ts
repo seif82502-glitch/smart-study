@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, ilike, inArray, or } from 'drizzle-orm';
-import { db, attachRequestDatabase } from './src/db/index.ts';
+import { db } from './src/db/index.ts';
 import {
   academicYears,
   adminAuditLogs,
@@ -298,9 +298,6 @@ export async function createApp() {
       next(error);
     }
   });
-
-  // Keep PostgreSQL client state scoped to this individual API request.
-  app.use('/api', attachRequestDatabase);
 
   // Rate limiting for API endpoints
   const apiLimiter = rateLimit({
