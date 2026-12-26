@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, ilike, inArray, or } from 'drizzle-orm';
-import { db } from './src/db/index.ts';
+import { db, attachRequestDatabase } from './src/db/index.ts';
 import {
   academicYears,
   adminAuditLogs,
@@ -298,6 +298,9 @@ export async function createApp() {
       next(error);
     }
   });
+
+  // Keep PostgreSQL client state scoped to this individual API request.
+  app.use('/api', attachRequestDatabase);
 
   // Rate limiting for API endpoints
   const apiLimiter = rateLimit({
@@ -2557,6 +2560,18 @@ export async function createApp() {
     } catch (error: any) {
       res.status(500).json({ error: 'RAG retrieval failed.' });
     }
+  });
+
+  // Always return JSON for API failures so the frontend never tries to parse an HTML error page.
+  app.use((error: any, req: any, res: any, next: any) => {
+    const detail = error instanceof Error
+      ? { name: error.name, message: error.message, code: (error as NodeJS.ErrnoException).code, stack: error.stack }
+      : { value: String(error) };
+    console.error('Unhandled Express request error:', JSON.stringify(detail));
+    if (req.path === '/api' || req.path.startsWith('/api/')) {
+      return res.status(500).json({ error: 'The API request failed. Check the Worker database connection and logs.' });
+    }
+    return next(error);
   });
 
   // The Worker serves frontend assets through the ASSETS binding.
