@@ -183,7 +183,7 @@ const MINISTRY_CATALOGS: Record<string, MinistryCatalog> = {
 };
 
 function getMinistryCatalog(academicYear: string): MinistryCatalog | null {
-  if (!/^\\d{4}-\\d{4}$/.test(academicYear)) return null;
+  if (!/^\d{4}-\d{4}$/.test(academicYear)) return null;
   return MINISTRY_CATALOGS[academicYear] ?? null;
 }
 
@@ -193,7 +193,7 @@ function isMinistryCatalogSubject(value: unknown): value is MinistryCatalogSubje
   return (
     typeof item.gradeCode === 'string' &&
     typeof item.subjectNameAr === 'string' &&
-    item.sourceStatus === 'listed_by_ministry'
+    (item.sourceStatus === 'listed_by_ministry' || item.sourceStatus === 'curated_index')
   );
 }
 
