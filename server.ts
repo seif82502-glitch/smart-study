@@ -1551,7 +1551,17 @@ export async function createApp() {
       }
       res.json(responseBody);
     } catch (error: any) {
-      console.error('AI tutor error:', error);
+      const errorDetails = error instanceof Error
+        ? {
+            name: error.name,
+            message: error.message,
+            code: (error as NodeJS.ErrnoException).code,
+            cause: error.cause instanceof Error
+              ? { name: error.cause.name, message: error.cause.message, code: (error.cause as NodeJS.ErrnoException).code }
+              : error.cause,
+          }
+        : { value: String(error) };
+      console.error('AI tutor error details:', JSON.stringify(errorDetails));
       res.status(error.status || 500).json({
         error: error.message || 'AI Tutor failed to respond.',
         ...(error instanceof TeamilyClientError
