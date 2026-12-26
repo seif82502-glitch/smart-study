@@ -1,6 +1,6 @@
 // Cloudflare Worker entry point: Express API + static frontend assets.
 import { createServer } from "node:http";
-import { httpServerHandler } from "cloudflare:node";
+import { handleAsNodeRequest } from "cloudflare:node";
 
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -29,7 +29,8 @@ function getApiHandler(env: Env): Promise<ApiHandler> {
       const { createApp } = await import("./server");
       const app = await createApp();
       const server = createServer(app);
-      return httpServerHandler(server);
+      server.listen(3000);
+      return (request: Request) => handleAsNodeRequest(3000, request);
     })().catch((error) => {
       apiHandlerPromise = undefined;
       throw error;
