@@ -127,8 +127,6 @@ export const CurriculumPage: React.FC = () => {
     selectedYear,
     selectedTerm,
     setSelectedTerm,
-    selectedTrack,
-    setSelectedTrack,
     authFetch,
     syncCurriculumLocally,
     syncingLocal,
@@ -146,12 +144,6 @@ export const CurriculumPage: React.FC = () => {
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
 
   useEffect(() => {
-    if (selectedGrade !== 'sec3' && selectedTrack !== 'all') {
-      setSelectedTrack('all');
-    }
-  }, [selectedGrade, selectedTrack, setSelectedTrack]);
-
-  useEffect(() => {
     let active = true;
     setLoading(true);
     if (subjectCode) {
@@ -167,9 +159,6 @@ export const CurriculumPage: React.FC = () => {
     } else {
       const qs = new URLSearchParams();
       if (selectedGrade) qs.set('grade', selectedGrade);
-      if (selectedGrade === 'sec3' && selectedTrack && selectedTrack !== 'all') {
-        qs.set('track', selectedTrack);
-      }
       qs.set('year', selectedYear);
       qs.set('term', String(selectedTerm));
       cachedFetch(`/api/curriculum/subjects?${qs.toString()}`)
@@ -183,7 +172,7 @@ export const CurriculumPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [subjectCode, selectedGrade, selectedTrack, selectedYear, selectedTerm, authFetch]);
+  }, [subjectCode, selectedGrade, selectedYear, selectedTerm, authFetch]);
 
 
 
@@ -213,6 +202,21 @@ export const CurriculumPage: React.FC = () => {
     return () => { active = false; };
   }, [selectedGrade, selectedYear, selectedTerm]);
 
+  const normalizeSubject = (value: string) => value.toLocaleLowerCase().replace(/[ً-ْ]/g, '').replace(/[()–—&]/g, ' ').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+  const matchesMinistrySubject = (book: MinistryTextbookLink, subject: SubjectSummary) => {
+    const bookName = normalizeSubject(book.subjectNameAr);
+    const subjectNames = [normalizeSubject(subject.nameAr), normalizeSubject(subject.nameEn)];
+    if (subjectNames.includes(bookName)) return true;
+    if (bookName.includes('الانجليزي') && subjectNames.some((name) => name.includes('english'))) return true;
+    if (bookName.includes('الرياضيات') && subjectNames.some((name) => name.includes('mathematics') || name.includes('math'))) return true;
+    if (bookName.includes('الفيزياء') && subjectNames.some((name) => name.includes('physics'))) return true;
+    if (bookName.includes('الكيمياء') && subjectNames.some((name) => name.includes('chemistry'))) return true;
+    if (bookName.includes('الاحياء') && subjectNames.some((name) => name.includes('biology'))) return true;
+    if (bookName.includes('اللغة العربية') && subjectNames.some((name) => name.includes('arabic'))) return true;
+    if (bookName.includes('التاريخ') && subjectNames.some((name) => name.includes('history'))) return true;
+    return false;
+  };
+
   // Subject Detail View
   if (subjectCode) {
     if (loading) {
@@ -239,8 +243,7 @@ export const CurriculumPage: React.FC = () => {
 
     const { subject, units, versions, textbooks } = detail;
     const subjectMinistryBooks = ministryBooks.filter((book) =>
-      book.gradeCode === subject.gradeCode &&
-      book.subjectNameAr.trim() === subject.nameAr.trim()
+      book.gradeCode === subject.gradeCode && matchesMinistrySubject(book, subject)
     );
     const hasVerifiedBookLink = textbooks.length > 0 || subjectMinistryBooks.length > 0;
 
@@ -437,8 +440,6 @@ export const CurriculumPage: React.FC = () => {
   }
 
   // Grade availability comes from the configurable Egyptian grade catalog.
-  // Tracks apply to Secondary 3 only. Other grades must never inherit a stale track filter.
-  const showTrackSelector = selectedGrade === 'sec3';
 
   return (
     <div className="space-y-8">
@@ -543,29 +544,6 @@ export const CurriculumPage: React.FC = () => {
             })()}
           </h1>
 
-          {showTrackSelector && (
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
-              {[
-                { id: 'all', ar: 'كل الشعب', en: 'All Tracks' },
-                { id: 'scientific_science', ar: 'علمي علوم', en: 'Sci. Science' },
-                { id: 'scientific_math', ar: 'علمي رياضة', en: 'Sci. Math' },
-                { id: 'literary', ar: 'أدبي', en: 'Literary' },
-              ].map((tr) => (
-                <button
-                  key={tr.id}
-                  onClick={() => setSelectedTrack(tr.id)}
-                  aria-pressed={selectedTrack === tr.id}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                    selectedTrack === tr.id
-                      ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {lang === 'ar' ? tr.ar : tr.en}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         <button
@@ -657,7 +635,7 @@ export const CurriculumPage: React.FC = () => {
                   </h3>
                 </div>
                 <p className="mt-1 ps-5 text-xs text-slate-500 dark:text-slate-400">
-                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {Math.max(sub.textbooksCount, ministryBooks.filter((book) => book.gradeCode === sub.gradeCode && book.subjectNameAr.trim() === sub.nameAr.trim()).length)} {t('كتب متحققة', 'verified textbooks')}
+                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {Math.max(sub.textbooksCount, ministryBooks.filter((book) => book.gradeCode === sub.gradeCode && matchesMinistrySubject(book, sub)).length)} {t('كتب متحققة', 'verified textbooks')}
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1]">
