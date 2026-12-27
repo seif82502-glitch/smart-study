@@ -3,7 +3,7 @@
   "source": "https://studentbooks.moe.gov.eg/Books/",
   "fetchedAt": "2026-12-26T19:30:25.274Z",
   "note": "Direct Ministry-hosted student-book PDFs are listed individually by grade and subject when their exact 2026-2027 URLs are verified. Grade-wide third-party indexes are excluded. The app does not claim that unverified subjects have been imported.",
-  "itemCount": 17,
+  "itemCount": 20,
   "items": [
     {
       "academicYear": "2026-2027",
@@ -257,6 +257,51 @@
       "format": "pdf",
       "sourceCatalogUrl": "https://studentbooks.moe.gov.eg/Books/",
       "sourceUrl": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_second_language_secondary2.pdf",
+      "sourceStatus": "listed_by_ministry",
+      "localCopyStatus": "not_downloaded"
+    },
+    {
+      "academicYear": "2026-2027",
+      "stage": "preparatory",
+      "gradeCode": "prep3",
+      "gradeNameAr": "الصف الثالث الإعدادي",
+      "term": 1,
+      "termNameAr": "الفصل الدراسي الأول",
+      "subjectNameAr": "اللغة الإنجليزية",
+      "resourceTitleAr": "كتاب الطالب الرسمي – اللغة الإنجليزية لغة ثانية",
+      "format": "pdf",
+      "sourceCatalogUrl": "https://studentbooks.moe.gov.eg/Books/",
+      "sourceUrl": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/English_sec_lang_prep3_t1.pdf",
+      "sourceStatus": "listed_by_ministry",
+      "localCopyStatus": "not_downloaded"
+    },
+    {
+      "academicYear": "2026-2027",
+      "stage": "secondary",
+      "gradeCode": "sec2",
+      "gradeNameAr": "الصف الثاني الثانوي",
+      "term": 1,
+      "termNameAr": "الفصل الدراسي الأول",
+      "subjectNameAr": "الفيزياء",
+      "resourceTitleAr": "كتاب الطالب الرسمي – الفيزياء",
+      "format": "pdf",
+      "sourceCatalogUrl": "https://studentbooks.moe.gov.eg/Books/",
+      "sourceUrl": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_EN_Secondary2_TR1.pdf",
+      "sourceStatus": "listed_by_ministry",
+      "localCopyStatus": "not_downloaded"
+    },
+    {
+      "academicYear": "2026-2027",
+      "stage": "secondary",
+      "gradeCode": "sec2",
+      "gradeNameAr": "الصف الثاني الثانوي",
+      "term": 1,
+      "termNameAr": "الفصل الدراسي الأول",
+      "subjectNameAr": "الكيمياء",
+      "resourceTitleAr": "كتاب الطالب الرسمي – الكيمياء",
+      "format": "pdf",
+      "sourceCatalogUrl": "https://studentbooks.moe.gov.eg/Books/",
+      "sourceUrl": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/chemistry_English_Sec2_TR1.pdf",
       "sourceStatus": "listed_by_ministry",
       "localCopyStatus": "not_downloaded"
     }
