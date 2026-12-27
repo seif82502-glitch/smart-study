@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
@@ -80,16 +80,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       end: false,
     },
   ];
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    setSidebarSearch(location.pathname.startsWith('/curriculum') ? (params.get('search') ?? '') : '');
-  }, [location.pathname, location.search]);
-
-  const submitCurriculumSearch = (value: string) => {
-    setSidebarSearch(value);
-    const query = value.trim();
-    navigate(query ? `/curriculum?search=${encodeURIComponent(query)}` : '/curriculum', { replace: true });
-  };
+  const visibleNavItems = navItems.filter((item) =>
+    item.label.toLocaleLowerCase().includes(sidebarSearch.trim().toLocaleLowerCase())
+  );
 
   const currentGradeObj = grades.find((g) => g.code === selectedGrade);
 
@@ -201,12 +194,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <input
               type="search"
               value={sidebarSearch}
-              onChange={(event) => submitCurriculumSearch(event.target.value)}
-              placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or books...')}
-              aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
+              onChange={(event) => setSidebarSearch(event.target.value)}
+              placeholder={t('ابحث في الأقسام...', 'Find a section...')}
+              aria-label={t('ابحث في الأقسام', 'Search sections')}
             />
           </label>
-          {navItems.map((item) => {
+          {visibleNavItems.length === 0 && (
+            <p className="sidebar-search-empty">{t('لا توجد أقسام مطابقة', 'No matching sections')}</p>
+          )}
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -298,16 +294,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </select>
             </div>
             <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-              <label className="sidebar-search mb-3">
-                <Search className="w-4 h-4 shrink-0" />
-                <input
-                  type="search"
-                  value={sidebarSearch}
-                  onChange={(event) => submitCurriculumSearch(event.target.value)}
-                  placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or books...')}
-                  aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
-                />
-              </label>
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
