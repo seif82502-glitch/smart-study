@@ -78,21 +78,13 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 const LOCAL_CURRICULUM_KEY = 'smart_study_egypt_curriculum_snapshot_v1';
 const LOCAL_AUTH_TOKEN_KEY = 'smart_study_local_auth_token_v1';
-const THEME_PREFERENCE_VERSION = 'dark-neon-1';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Language>(() => {
     const saved = localStorage.getItem('smart_study_lang');
     return saved === 'en' ? 'en' : 'ar';
   });
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (localStorage.getItem('smart_study_theme_version') !== THEME_PREFERENCE_VERSION) {
-      return 'dark';
-    }
-    const saved = localStorage.getItem('smart_study_theme');
-    if (saved === 'dark' || saved === 'light') return saved;
-    return 'dark';
-  });
+  const theme: ThemeMode = 'light';
 
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -137,16 +129,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('smart_study_lang', lang);
   }, [lang]);
 
-  // Sync Tailwind dark class
+  // Smart Study uses light mode only.
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    localStorage.setItem('smart_study_theme', theme);
-    localStorage.setItem('smart_study_theme_version', THEME_PREFERENCE_VERSION);
-  }, [theme]);
+    document.documentElement.classList.remove('dark');
+    localStorage.setItem('smart_study_theme', 'light');
+  }, []);
 
   const authFetch = useCallback(
     async (url: string, init: RequestInit = {}) => {
@@ -211,7 +198,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  const toggleTheme = () => {};
 
   const setSelectedGrade = (code: string) => {
     setSelectedGradeState(code);
