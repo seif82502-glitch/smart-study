@@ -183,7 +183,12 @@ export const CurriculumPage: React.FC = () => {
       .then((data) => {
         if (active) {
           const items = (data.items ?? []) as MinistryCatalogBook[];
-          setMinistryBooks(items.filter((item) => item.sourceStatus === 'curated_index'));
+          // Show only direct resources listed by the Ministry. Third-party curated indexes
+          // are not official Ministry uploads and weekly assessments belong on Assessments.
+          setMinistryBooks(items.filter((item) =>
+            item.sourceStatus === 'listed_by_ministry' &&
+            !/تقييم|أداءات|الأداءات/.test(item.resourceTitleAr)
+          ));
         }
       })
       .catch((error: unknown) => {
@@ -566,10 +571,16 @@ export const CurriculumPage: React.FC = () => {
           </div>
         ) : ministryBooks.length === 0 ? (
           <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 text-sm text-slate-500 dark:text-slate-400">
-            {t(
-              'لا توجد روابط كتب أو مناهج متاحة لهذا الصف والترم حتى الآن.',
-              'No textbook or curriculum links are available for this grade and term yet.'
-            )}
+            <>
+              <p>{t(
+                'لا توجد حالياً روابط كتب مباشرة متحققة من موقع الوزارة لهذا الصف والترم. لن نعرض فهارس خارجية على أنها كتب رسمية.',
+                'There are currently no verified direct Ministry textbook links for this grade and term. Third-party indexes will not be presented as official textbooks.'
+              )}</p>
+              <a href="https://studentbooks.moe.gov.eg/Books/" target="_blank" rel="noopener noreferrer" className="inline-flex mt-3 items-center gap-2 font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline">
+                {t('فتح المكتبة الرسمية لوزارة التربية والتعليم', 'Open the official Ministry textbook library')}
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
