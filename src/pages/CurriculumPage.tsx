@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -119,6 +119,7 @@ interface MinistryTextbookLink {
 
 export const CurriculumPage: React.FC = () => {
   const { subjectCode } = useParams();
+  const location = useLocation();
   const {
     lang,
     t,
@@ -140,7 +141,11 @@ export const CurriculumPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [prepImgErr, setPrepImgErr] = useState(false);
   const [secImgErr, setSecImgErr] = useState(false);
-  const [subjectSearch, setSubjectSearch] = useState('');
+  const [subjectSearch, setSubjectSearch] = useState(() => new URLSearchParams(location.search).get('search') ?? '');
+
+  useEffect(() => {
+    setSubjectSearch(new URLSearchParams(location.search).get('search') ?? '');
+  }, [location.search]);
 
   const DirArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
@@ -580,19 +585,6 @@ export const CurriculumPage: React.FC = () => {
         </button>
       </section>
 
-
-      {/* Fast local subject search */}
-      <section className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5" />
-        <input
-          type="search"
-          value={subjectSearch}
-          onChange={(event) => setSubjectSearch(event.target.value)}
-          placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or textbooks...')}
-          aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
-          className="w-full ps-10 pe-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#0E5A6D]"
-        />
-      </section>
 
       <section className="space-y-3" aria-labelledby="official-books-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
