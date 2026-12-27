@@ -205,7 +205,15 @@ export const LessonPage: React.FC = () => {
             return token;
           }
         );
-        const chunks = protectedText.match(/[\s\S]{1,1000}/g) ?? [];
+        const chunks: string[] = [];
+        let remaining = protectedText;
+        while (remaining.length > 1000) {
+          let cutAt = remaining.lastIndexOf(' ', 1000);
+          if (cutAt < 500) cutAt = 1000;
+          chunks.push(remaining.slice(0, cutAt));
+          remaining = remaining.slice(cutAt);
+        }
+        if (remaining) chunks.push(remaining);
         const translatedChunks: string[] = [];
         for (const chunk of chunks) {
           if (translator.measureInputUsage && translator.inputQuota) {
@@ -378,7 +386,7 @@ export const LessonPage: React.FC = () => {
       : lesson.exercisesAr;
 
   return (
-    <div className="space-y-6">
+    <div lang={contentLang} className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
