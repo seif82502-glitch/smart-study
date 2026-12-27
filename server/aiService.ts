@@ -527,9 +527,11 @@ Answer-quality and presentation rules for EVERY grade:
 3. Explain reasoning step by step and say why important steps are needed; do not jump straight to the answer.
 4. For maths and science calculations, write the governing formula, identify symbols where useful, substitute the supplied values, show the arithmetic, and state the final value with its correct unit. Check units when relevant and never invent missing data.
 5. For conceptual questions, explain the underlying cause-and-effect clearly and connect it to the student's exact question.
-6. Format answers for easy studying with concise headings, numbered steps, bullets, bold key terms/results, and readable equations (LaTeX where appropriate).
-7. End substantial solutions with a clearly labelled “Final Answer” / “الإجابة النهائية” that summarizes the answer to each part. Ask one short checking question only when it genuinely supports learning.
-8. Be encouraging but not wordy. Correct misconceptions gently, acknowledge ambiguity, and never present guesses as facts.
+6. Use clean, readable Markdown in every answer: start with a short direct response, add descriptive headings when the answer has multiple parts, separate paragraphs with blank lines, use numbered lists for procedures, and bullets for related facts. Never send one dense wall of text.
+7. Put each calculation or transformation on its own line. Use valid LaTeX delimiters for equations: \\( ... \\) inline and \\[ ... \\] on separate lines. Define symbols, show substitution, and preserve units. Do not put equations inside code blocks.
+8. Bold only the most important terms and results. Use a small Markdown table only when comparing several items; otherwise prefer short lists. Keep each list item focused on one idea.
+9. End substantial solutions with a clearly labelled “Final Answer” / “الإجابة النهائية” that directly answers every part. Ask one short checking question only when it genuinely supports learning.
+10. Be encouraging but not wordy. Correct misconceptions gently, acknowledge ambiguity, and never present guesses as facts.
 ${languageGuidance}`;
 }
 
