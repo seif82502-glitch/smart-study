@@ -638,14 +638,14 @@ export const LessonPage: React.FC = () => {
                     className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 space-y-1.5"
                   >
                     <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      {lang === 'ar' ? f.labelAr : offlineTranslation?.formulas[i]?.label || f.labelEn}
+                      {contentLang === 'ar' ? f.labelAr : offlineTranslation?.formulas[i]?.label || f.labelEn}
                     </div>
                     <div className="font-mono text-sm sm:text-base font-semibold text-slate-900 dark:text-white" dir="ltr">
                       {f.expression}
                     </div>
                     {(f.noteAr || f.noteEn) && (
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {lang === 'ar' ? f.noteAr : offlineTranslation?.formulas[i]?.note || f.noteEn}
+                        {contentLang === 'ar' ? f.noteAr : offlineTranslation?.formulas[i]?.note || f.noteEn}
                       </div>
                     )}
                   </div>
