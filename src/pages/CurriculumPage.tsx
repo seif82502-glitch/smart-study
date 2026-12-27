@@ -204,7 +204,7 @@ export const CurriculumPage: React.FC = () => {
     return () => { active = false; };
   }, [selectedGrade, selectedYear, selectedTerm]);
 
-  const normalizeSubject = (value: string) => value.toLocaleLowerCase().replace(/[ً-ْ]/g, '').replace(/[()–—&]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const normalizeSubject = (value: string) => value.toLocaleLowerCase().replace(/[ً-ْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[()–—&]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const matchesMinistrySubject = (book: MinistryTextbookLink, subject: SubjectSummary) => {
     const bookName = normalizeSubject(book.subjectNameAr);
     const subjectNames = [normalizeSubject(subject.nameAr), normalizeSubject(subject.nameEn)];
