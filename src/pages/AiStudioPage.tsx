@@ -14,6 +14,33 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
+function formatStudyMarkdown(value: string): string {
+  return value
+    .replace(/\\\\?\\\\?\\[([\\s\\S]*?)\\\\?\\\\?\\]/g, '\n$1\n')
+    .replace(/\\\\\\(([\\s\\S]*?)\\\\\\)/g, '$1')
+    .replace(/\\$\\$([\\s\\S]*?)\\$\\$/g, '\n$1\n')
+    .replace(/\\$([^\\n$]+)\\$/g, '$1')
+    .replace(/\\\\text\\{([^{}]*)\\}/g, '$1')
+    .replace(/\\\\mathrm\\{([^{}]*)\\}/g, '$1')
+    .replace(/\\\\operatorname\\{([^{}]*)\\}/g, '$1')
+    .replace(/\\\\cdot/g, '·')
+    .replace(/\\\\times/g, '×')
+    .replace(/\\\\circ/g, '°')
+    .replace(/\\\\approx/g, '≈')
+    .replace(/\\\\leq?/g, '≤')
+    .replace(/\\\\geq?/g, '≥')
+    .replace(/\\\\neq/g, '≠')
+    .replace(/\\\\rightarrow/g, '→')
+    .replace(/\\\\left|\\\\right/g, '')
+    .replace(/\\\\[,;]/g, ' ')
+    .replace(/\\\\\\\\/g, '\n')
+    .replace(/\\\\frac\\{([^{}]+)\\}\\{([^{}]+)\\}/g, '($1)/($2)')
+    .replace(/\\\\sqrt\\{([^{}]+)\\}/g, '√($1)')
+    .replace(/\\\\_/g, '_')
+    .replace(/\\\\%/g, '%')
+    .replace(/[ \\t]+\n/g, '\n');
+}
+
 interface SubjectOption {
   code: string;
   gradeCode: string;
@@ -506,7 +533,7 @@ export const AiStudioPage: React.FC = () => {
                     {msg.role === 'assistant' ? (
                       <div className="space-y-3">
                         <div className="study-prose">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(msg.content)}</ReactMarkdown>
                         </div>
                         {msg.citations && msg.citations.length > 0 && (
                           <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
@@ -552,7 +579,7 @@ export const AiStudioPage: React.FC = () => {
                         )}
                       </div>
                     ) : (
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                      <p className="whitespace-pre-wrap">{formatStudyMarkdown(msg.content)}</p>
                     )}
                   </div>
                 </div>
@@ -711,7 +738,7 @@ export const AiStudioPage: React.FC = () => {
                             key={i}
                             className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-mono"
                           >
-                            <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{rule}</ReactMarkdown></div>
+                            <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(rule)}</ReactMarkdown></div>
                           </div>
                         ))}
                       </div>
@@ -729,14 +756,14 @@ export const AiStudioPage: React.FC = () => {
                           className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1.5"
                         >
                           <div className="text-sm font-bold text-slate-900 dark:text-white">
-                            {st.stepNumber}. <span className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{st.action}</ReactMarkdown></span>
+                            {st.stepNumber}. <span className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(st.action)}</ReactMarkdown></span>
                           </div>
                           <div className="text-xs text-slate-600 dark:text-slate-400">
                             <span className="font-semibold">{t('لماذا هذه الخطوة؟', 'Why this step:')}</span>{' '}
-                            <span className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{st.whyNecessary}</ReactMarkdown></span>
+                            <span className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(st.whyNecessary)}</ReactMarkdown></span>
                           </div>
                           <div className="text-sm font-mono bg-slate-50 dark:bg-slate-900 p-2.5 rounded-md text-slate-800 dark:text-slate-200">
-                            <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{st.workShown}</ReactMarkdown></div>
+                            <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(st.workShown)}</ReactMarkdown></div>
                           </div>
                         </div>
                       ))}
@@ -748,7 +775,7 @@ export const AiStudioPage: React.FC = () => {
                       {t('الإجابة النهائية', 'Final Answer')}
                     </div>
                     <div className="text-base font-bold text-emerald-950 dark:text-emerald-100 mt-1">
-                      <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.finalAnswer}</ReactMarkdown></div>
+                      <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(solverResult.solution.finalAnswer)}</ReactMarkdown></div>
                     </div>
                   </div>
 
@@ -758,10 +785,10 @@ export const AiStudioPage: React.FC = () => {
                       {t('سؤال تدريبي مماثل لتثبيت الفهم', 'Similar Practice Question')}
                     </div>
                     <p className="text-sm font-medium text-slate-900 dark:text-white">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.similarPracticeQuestion.question}</ReactMarkdown>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(solverResult.solution.similarPracticeQuestion.question)}</ReactMarkdown>
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('تلميح:', 'Hint:')} <ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.similarPracticeQuestion.hint}</ReactMarkdown>
+                      {t('تلميح:', 'Hint:')} <ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(solverResult.solution.similarPracticeQuestion.hint)}</ReactMarkdown>
                     </p>
                     <button
                       type="button"
@@ -772,7 +799,7 @@ export const AiStudioPage: React.FC = () => {
                     </button>
                     {showSimilarAnswer && (
                       <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300">
-                        <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.similarPracticeQuestion.solutionSummary}</ReactMarkdown></div>
+                        <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{formatStudyMarkdown(solverResult.solution.similarPracticeQuestion.solutionSummary)}</ReactMarkdown></div>
                       </div>
                     )}
                   </div>
