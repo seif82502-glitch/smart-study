@@ -45,6 +45,7 @@ export const SearchPage: React.FC = () => {
   const [lessons, setLessons] = useState<SearchLessonHit[]>([]);
   const [assessments, setAssessments] = useState<SearchAssessmentHit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
 
   const runSearch = async () => {
     setLoading(true);
@@ -57,9 +58,14 @@ export const SearchPage: React.FC = () => {
 
       const res = await cachedFetch(`/api/search?${qs.toString()}`);
       const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Search failed.');
+      setSearchError('');
       setLessons(json.lessons ?? []);
       setAssessments(json.assessments ?? []);
     } catch (err) {
+      setSearchError(err instanceof Error ? err.message : 'Search failed.');
+      setLessons([]);
+      setAssessments([]);
       console.error('Search error:', err);
     } finally {
       setLoading(false);
@@ -69,7 +75,7 @@ export const SearchPage: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       runSearch();
-    }, 220);
+    }, 140);
     return () => clearTimeout(timer);
   }, [query, selectedGrade, selectedTerm, selectedYear]);
 
@@ -138,7 +144,9 @@ export const SearchPage: React.FC = () => {
         </div>
       </section>
 
-      {loading ? (
+      {searchError ? (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{searchError}</div>
+      ) : loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" aria-busy="true">
           <div className="lg:col-span-8 space-y-3">
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
