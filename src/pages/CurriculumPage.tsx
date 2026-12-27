@@ -17,6 +17,18 @@ import { Skeleton } from '../components/Skeleton';
 const PREP_IMG = '/src/assets/images/stage_preparatory_card_1794931541669.jpg';
 const SEC_IMG = '/src/assets/images/stage_secondary_card_1794931541731.jpg';
 
+function openMinistryPdf(event: React.MouseEvent<HTMLAnchorElement>, url: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const opened = window.open(url, '_blank');
+  if (opened) {
+    opened.opener = null;
+  } else {
+    // If the browser blocks a new tab, still open the PDF instead of doing nothing.
+    window.location.assign(url);
+  }
+}
+
 interface SubjectSummary {
   id: number;
   code: string;
@@ -287,6 +299,7 @@ export const CurriculumPage: React.FC = () => {
                 href={book.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(event) => openMinistryPdf(event, book.sourceUrl)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0E5A6D] hover:bg-[#0B4A5A] dark:bg-[#1A7D94] text-white text-xs font-semibold whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -604,7 +617,7 @@ export const CurriculumPage: React.FC = () => {
                     {book.gradeNameAr} · {book.termNameAr} · {book.resourceTitleAr}
                   </div>
                 </div>
-                <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline">
+                <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => openMinistryPdf(event, book.sourceUrl)} className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline">
                   {t('فتح كتاب الوزارة', 'Open Ministry textbook')}
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
