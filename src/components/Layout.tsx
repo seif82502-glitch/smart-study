@@ -44,7 +44,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarSearch, setSidebarSearch] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -80,10 +79,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       end: false,
     },
   ];
-  const visibleNavItems = navItems.filter((item) =>
-    item.label.toLocaleLowerCase().includes(sidebarSearch.trim().toLocaleLowerCase())
-  );
-
   const currentGradeObj = grades.find((g) => g.code === selectedGrade);
 
   const pageTitle = (() => {
@@ -189,20 +184,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
         {/* Navigation Links */}
         <nav className="sidebar-nav flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label={t('التنقل الرئيسي', 'Main navigation')}>
-          <label className="sidebar-search">
-            <Search className="w-4 h-4 shrink-0" />
-            <input
-              type="search"
-              value={sidebarSearch}
-              onChange={(event) => setSidebarSearch(event.target.value)}
-              placeholder={t('ابحث في الأقسام...', 'Find a section...')}
-              aria-label={t('ابحث في الأقسام', 'Search sections')}
-            />
-          </label>
-          {visibleNavItems.length === 0 && (
-            <p className="sidebar-search-empty">{t('لا توجد أقسام مطابقة', 'No matching sections')}</p>
-          )}
-          {visibleNavItems.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
