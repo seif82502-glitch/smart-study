@@ -216,8 +216,28 @@ export const CurriculumPage: React.FC = () => {
     if (bookName.includes('الاحياء') && subjectNames.some((name) => name.includes('biology'))) return true;
     if (bookName.includes('اللغة العربية') && subjectNames.some((name) => name.includes('arabic'))) return true;
     if (bookName.includes('التاريخ') && subjectNames.some((name) => name.includes('history'))) return true;
+    if (bookName.includes('الدراسات الاجتماعية') && subjectNames.some((name) => name.includes('social studies') || name.includes('social'))) return true;
+    if ((bookName.includes('تكنولوجيا المعلومات') || bookName.includes('الحاسب')) && subjectNames.some((name) => name.includes('ict') || name.includes('information technology') || name.includes('computer'))) return true;
+    if (bookName.includes('الدين') && subjectNames.some((name) => name.includes('religion') || name.includes('islamic') || name.includes('christian'))) return true;
+    if (bookName.includes('المكتبات') && subjectNames.some((name) => name.includes('library') || name.includes('research skills'))) return true;
+    if (bookName.includes('الفرنسية') && subjectNames.some((name) => name.includes('french'))) return true;
+    if (bookName.includes('الايطالية') && subjectNames.some((name) => name.includes('italian'))) return true;
     return false;
   };
+
+  const searchTerm = normalizeSubject(subjectSearch);
+  const filteredMinistryBooks = ministryBooks.filter((book) =>
+    !searchTerm || normalizeSubject(`${book.subjectNameAr} ${book.resourceTitleAr} ${book.gradeNameAr}`).includes(searchTerm)
+  );
+  const filteredSubjects = subjectsList.filter((subject) => {
+    if (!searchTerm) return true;
+    const subjectText = normalizeSubject(`${subject.nameAr} ${subject.nameEn}`);
+    const matchingBookText = ministryBooks
+      .filter((book) => book.gradeCode === subject.gradeCode && matchesMinistrySubject(book, subject))
+      .map((book) => `${book.subjectNameAr} ${book.resourceTitleAr}`)
+      .join(' ');
+    return normalizeSubject(`${subjectText} ${matchingBookText}`).includes(searchTerm);
+  });
 
   // Subject Detail View
   if (subjectCode) {
@@ -520,7 +540,6 @@ export const CurriculumPage: React.FC = () => {
                   key={g.code}
                   onClick={() => {
                     setSelectedGrade(g.code);
-                    setSelectedTrack('all');
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     selectedGrade === g.code
@@ -562,6 +581,19 @@ export const CurriculumPage: React.FC = () => {
       </section>
 
 
+      {/* Fast local subject search */}
+      <section className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5" />
+        <input
+          type="search"
+          value={subjectSearch}
+          onChange={(event) => setSubjectSearch(event.target.value)}
+          placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or textbooks...')}
+          aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
+          className="w-full ps-10 pe-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#0E5A6D]"
+        />
+      </section>
+
       <section className="space-y-3" aria-labelledby="official-books-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -586,7 +618,11 @@ export const CurriculumPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-2">
-            {ministryBooks.filter((book) => `${book.subjectNameAr} ${book.resourceTitleAr}`.toLocaleLowerCase().includes(subjectSearch.trim().toLocaleLowerCase())).map((book, index) => (
+            {filteredMinistryBooks.length === 0 ? (
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
+                {t('لا توجد كتب مطابقة لبحثك.', 'No matching textbooks found.')}
+              </div>
+            ) : filteredMinistryBooks.map((book, index) => (
               <div key={book.sourceUrl} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -606,19 +642,6 @@ export const CurriculumPage: React.FC = () => {
         )}
       </section>
 
-      {/* Fast local subject search */}
-      <section className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5" />
-        <input
-          type="search"
-          value={subjectSearch}
-          onChange={(event) => setSubjectSearch(event.target.value)}
-          placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or textbooks...')}
-          aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
-          className="w-full ps-10 pe-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#0E5A6D]"
-        />
-      </section>
-
       {/* Subjects Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -633,11 +656,11 @@ export const CurriculumPage: React.FC = () => {
             'No in-app units or lessons have been imported for this grade yet. Only individually Ministry-listed Ministry textbook links appear above; unMinistry-listed books are not presented as uploaded.'
           )}
         </div>
-      ) : subjectsList.filter((sub) => `${sub.nameAr} ${sub.nameEn}`.toLocaleLowerCase().includes(subjectSearch.trim().toLocaleLowerCase())).length === 0 ? (
+      ) : filteredSubjects.length === 0 ? (
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 text-sm text-slate-500">{t('لا توجد مواد مطابقة لبحثك.', 'No matching subjects found.')}</div>
       ) : (
         <div className="space-y-2">
-          {subjectsList.filter((sub) => `${sub.nameAr} ${sub.nameEn}`.toLocaleLowerCase().includes(subjectSearch.trim().toLocaleLowerCase())).map((sub, index) => (
+          {filteredSubjects.map((sub, index) => (
             <Link
               key={sub.code}
               to={`/curriculum/${sub.code}`}
