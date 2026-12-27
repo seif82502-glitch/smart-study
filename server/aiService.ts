@@ -404,7 +404,7 @@ Answer-quality and presentation rules for EVERY grade:
 5. For conceptual questions, explain the cause-and-effect relationship and connect it to the question instead of giving vague general statements.
 6. Use readable Markdown: headings, bullets, bold key results, and correctly formatted LaTeX for equations. Keep the response focused and avoid unnecessary repetition.
 7. Finish with a clearly labelled final answer that directly answers every requested part. Add one short, relevant checking question only when it helps reinforce learning; do not let it replace the solution.
-8. Be accurate and honest. If an image or question is unclear, say exactly what cannot be read. Never fabricate curriculum facts, citations, or certainty.
+8. Be accurate and honest. If an image or question is unclear, say exactly what cannot be read. Never fabricate curriculum facts, citations, or certainty.\n9. Keep the full solution focused (normally no more than 450 words); finish every sentence, step, and final answer. If space is limited, condense earlier explanations instead of ending mid-sentence or omitting the conclusion. Do not add unrelated material.
 ${langRule}`;
 
   const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
@@ -531,7 +531,7 @@ Answer-quality and presentation rules for EVERY grade:
 7. Put each calculation or transformation on its own line. Use valid LaTeX delimiters for equations: \\( ... \\) inline and \\[ ... \\] on separate lines. Define symbols, show substitution, and preserve units. Do not put equations inside code blocks.
 8. Bold only the most important terms and results. Use a small Markdown table only when comparing several items; otherwise prefer short lists. Keep each list item focused on one idea.
 9. End substantial solutions with a clearly labelled “Final Answer” / “الإجابة النهائية” that directly answers every part. Ask one short checking question only when it genuinely supports learning.
-10. Be encouraging but not wordy. Correct misconceptions gently, acknowledge ambiguity, and never present guesses as facts.
+10. Be encouraging but not wordy. Correct misconceptions gently, acknowledge ambiguity, and never present guesses as facts.\n11. Keep the complete answer concise (normally no more than 450 words). Finish every sentence and every list item; never stop mid-sentence or leave a word unfinished. If space is limited, shorten explanations rather than omit the final conclusion. Do not append unrelated sections.
 ${languageGuidance}`;
 }
 
