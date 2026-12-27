@@ -81,8 +81,13 @@ const LOCAL_AUTH_TOKEN_KEY = 'smart_study_local_auth_token_v1';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Language>(() => {
-    const saved = localStorage.getItem('smart_study_lang');
-    return saved === 'en' ? 'en' : 'ar';
+    const initialized = localStorage.getItem('smart_study_language_base_v1');
+    if (!initialized) {
+      localStorage.setItem('smart_study_language_base_v1', '1');
+      localStorage.setItem('smart_study_lang', 'ar');
+      return 'ar';
+    }
+    return localStorage.getItem('smart_study_lang') === 'en' ? 'en' : 'ar';
   });
   const theme: ThemeMode = 'light';
 
