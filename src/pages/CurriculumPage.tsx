@@ -9,6 +9,7 @@ import {
   ExternalLink,
   History,
   RefreshCw,
+  Search,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { cachedFetch } from '../lib/requestCache';
@@ -139,6 +140,7 @@ export const CurriculumPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [prepImgErr, setPrepImgErr] = useState(false);
   const [secImgErr, setSecImgErr] = useState(false);
+  const [subjectSearch, setSubjectSearch] = useState('');
 
   const DirArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
@@ -279,7 +281,7 @@ export const CurriculumPage: React.FC = () => {
               <p className="text-xs text-amber-800 dark:text-amber-300">
                 {t(
                   'لا يتوفر كتاب PDF متحقق منه لهذا الصف والعام الدراسي والترم والمادة.',
-                  'No verified textbook PDF is available for this grade, academic year, term, and subject.'
+                  'No Ministry-listed textbook PDF is available for this grade, academic year, term, and subject.'
                 )}
               </p>
             )}
@@ -293,7 +295,7 @@ export const CurriculumPage: React.FC = () => {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0E5A6D] hover:bg-[#0B4A5A] dark:bg-[#1A7D94] text-white text-xs font-semibold whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>{t('تحميل الكتاب المعتمد', 'Download verified textbook')} · {book.version}</span>
+                <span>{t('تحميل الكتاب المعتمد', 'Download Ministry-listed textbook')} · {book.version}</span>
               </a>
             ))}
             {subjectMinistryBooks.map((book) => (
@@ -306,7 +308,7 @@ export const CurriculumPage: React.FC = () => {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0E5A6D] hover:bg-[#0B4A5A] dark:bg-[#1A7D94] text-white text-xs font-semibold whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>{t('فتح كتاب الوزارة المتحقق', 'Open verified Ministry PDF')}</span>
+                <span>{t('فتح كتاب الوزارة المتحقق', 'Open Ministry-listed PDF')}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             ))}
@@ -475,8 +477,7 @@ export const CurriculumPage: React.FC = () => {
                   key={g.code}
                   onClick={() => {
                     setSelectedGrade(g.code);
-                    setSelectedTrack('all');
-                  }}
+                                      }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     selectedGrade === g.code
                       ? 'bg-[#0E5A6D] text-white dark:bg-[#1A7D94]'
@@ -572,7 +573,7 @@ export const CurriculumPage: React.FC = () => {
             </p>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-            {ministryBooks.length} {t('كتاباً متحققاً من رابطه', 'verified book links')}
+            {ministryBooks.length} {t('كتاباً متحققاً من رابطه', 'Ministry-listed PDFs')}
           </span>
         </div>
         {ministryBooks.length === 0 ? (
@@ -585,7 +586,7 @@ export const CurriculumPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-2">
-            {ministryBooks.map((book, index) => (
+            {ministryBooks.filter((book) => `${book.subjectNameAr} ${book.resourceTitleAr}`.toLocaleLowerCase().includes(subjectSearch.trim().toLocaleLowerCase())).map((book, index) => (
               <div key={book.sourceUrl} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -605,6 +606,19 @@ export const CurriculumPage: React.FC = () => {
         )}
       </section>
 
+      {/* Fast local subject search */}
+      <section className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5" />
+        <input
+          type="search"
+          value={subjectSearch}
+          onChange={(event) => setSubjectSearch(event.target.value)}
+          placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or textbooks...')}
+          aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
+          className="w-full ps-10 pe-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#0E5A6D]"
+        />
+      </section>
+
       {/* Subjects Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -616,12 +630,14 @@ export const CurriculumPage: React.FC = () => {
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500">
           {t(
             'لا توجد وحدات أو دروس مستوردة محلياً لهذا الصف حتى الآن. تظهر أعلاه روابط كتب الوزارة التي تحققنا منها فقط؛ ولا نعرض المواد غير المتحقق من كتبها كأنها مرفوعة.',
-            'No in-app units or lessons have been imported for this grade yet. Only individually verified Ministry textbook links appear above; unverified books are not presented as uploaded.'
+            'No in-app units or lessons have been imported for this grade yet. Only individually Ministry-listed Ministry textbook links appear above; unMinistry-listed books are not presented as uploaded.'
           )}
         </div>
+      ) : subjectsList.filter((sub) => `${sub.nameAr} ${sub.nameEn}`.toLocaleLowerCase().includes(subjectSearch.trim().toLocaleLowerCase())).length === 0 ? (
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 text-sm text-slate-500">{t('لا توجد مواد مطابقة لبحثك.', 'No matching subjects found.')}</div>
       ) : (
         <div className="space-y-2">
-          {subjectsList.map((sub, index) => (
+          {subjectsList.filter((sub) => `${sub.nameAr} ${sub.nameEn}`.toLocaleLowerCase().includes(subjectSearch.trim().toLocaleLowerCase())).map((sub, index) => (
             <Link
               key={sub.code}
               to={`/curriculum/${sub.code}`}
@@ -635,7 +651,7 @@ export const CurriculumPage: React.FC = () => {
                   </h3>
                 </div>
                 <p className="mt-1 ps-5 text-xs text-slate-500 dark:text-slate-400">
-                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {Math.max(sub.textbooksCount, ministryBooks.filter((book) => book.gradeCode === sub.gradeCode && matchesMinistrySubject(book, sub)).length)} {t('كتب متحققة', 'verified textbooks')}
+                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {Math.max(sub.textbooksCount, ministryBooks.filter((book) => book.gradeCode === sub.gradeCode && matchesMinistrySubject(book, sub)).length)} {t('كتب متحققة', 'Ministry-listed books')}
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1]">
