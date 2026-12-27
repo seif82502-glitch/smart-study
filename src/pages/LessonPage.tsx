@@ -499,7 +499,7 @@ export const LessonPage: React.FC = () => {
           <div className="lg:col-span-8 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-5">
             {contentLang === 'en' && !(lesson.sourceVerified && lesson.isOfficialEn) ? (
               offlineTranslation ? (
-                <div className="study-prose text-sm sm:text-base text-slate-800 dark:text-slate-200" dir="ltr">
+                <div lang="en" className="study-prose text-sm sm:text-base text-slate-800 dark:text-slate-200" dir="ltr">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{offlineTranslation.content}</ReactMarkdown>
                 </div>
               ) : (
