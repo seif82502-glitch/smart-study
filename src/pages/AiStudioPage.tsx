@@ -711,7 +711,7 @@ export const AiStudioPage: React.FC = () => {
                             key={i}
                             className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-mono"
                           >
-                            {rule}
+                            <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{rule}</ReactMarkdown></div>
                           </div>
                         ))}
                       </div>
@@ -729,14 +729,14 @@ export const AiStudioPage: React.FC = () => {
                           className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1.5"
                         >
                           <div className="text-sm font-bold text-slate-900 dark:text-white">
-                            {st.stepNumber}. {st.action}
+                            {st.stepNumber}. <span className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{st.action}</ReactMarkdown></span>
                           </div>
                           <div className="text-xs text-slate-600 dark:text-slate-400">
                             <span className="font-semibold">{t('لماذا هذه الخطوة؟', 'Why this step:')}</span>{' '}
-                            {st.whyNecessary}
+                            <span className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{st.whyNecessary}</ReactMarkdown></span>
                           </div>
                           <div className="text-sm font-mono bg-slate-50 dark:bg-slate-900 p-2.5 rounded-md text-slate-800 dark:text-slate-200">
-                            {st.workShown}
+                            <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{st.workShown}</ReactMarkdown></div>
                           </div>
                         </div>
                       ))}
@@ -748,7 +748,7 @@ export const AiStudioPage: React.FC = () => {
                       {t('الإجابة النهائية', 'Final Answer')}
                     </div>
                     <div className="text-base font-bold text-emerald-950 dark:text-emerald-100 mt-1">
-                      {solverResult.solution.finalAnswer}
+                      <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.finalAnswer}</ReactMarkdown></div>
                     </div>
                   </div>
 
@@ -758,10 +758,10 @@ export const AiStudioPage: React.FC = () => {
                       {t('سؤال تدريبي مماثل لتثبيت الفهم', 'Similar Practice Question')}
                     </div>
                     <p className="text-sm font-medium text-slate-900 dark:text-white">
-                      {solverResult.solution.similarPracticeQuestion.question}
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.similarPracticeQuestion.question}</ReactMarkdown>
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('تلميح:', 'Hint:')} {solverResult.solution.similarPracticeQuestion.hint}
+                      {t('تلميح:', 'Hint:')} <ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.similarPracticeQuestion.hint}</ReactMarkdown>
                     </p>
                     <button
                       type="button"
@@ -772,7 +772,7 @@ export const AiStudioPage: React.FC = () => {
                     </button>
                     {showSimilarAnswer && (
                       <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300">
-                        {solverResult.solution.similarPracticeQuestion.solutionSummary}
+                        <div className="study-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{solverResult.solution.similarPracticeQuestion.solutionSummary}</ReactMarkdown></div>
                       </div>
                     )}
                   </div>
