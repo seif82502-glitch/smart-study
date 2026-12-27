@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   RefreshCw,
-  Search,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -72,12 +71,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       icon: Sparkles,
       end: false,
     },
-    {
-      to: '/search',
-      label: t('البحث في المناهج', 'Curriculum Search'),
-      icon: Search,
-      end: false,
-    },
   ];
   const currentGradeObj = grades.find((g) => g.code === selectedGrade);
 
@@ -115,7 +108,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             className="sidebar-collapse hidden lg:flex"
             onClick={() => {
               setSidebarCollapsed(!sidebarCollapsed);
-              if (!sidebarCollapsed) setSidebarSearch('');
             }}
             aria-label={sidebarCollapsed ? t('توسيع القائمة', 'Expand sidebar') : t('طي القائمة', 'Collapse sidebar')}
             aria-expanded={!sidebarCollapsed}
@@ -329,14 +321,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              onClick={() => navigate('/search')}
-              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600 transition-colors whitespace-nowrap"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>{t('ابحث في الدروس والقوانين...', 'Search lessons & formulas...')}</span>
-            </button>
-
             {isAuthenticated ? (
               <div className="flex items-center gap-2.5">
                 <div className="hidden sm:block text-end">
