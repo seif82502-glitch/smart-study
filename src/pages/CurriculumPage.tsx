@@ -546,7 +546,7 @@ export const CurriculumPage: React.FC = () => {
               {t('كتب الوزارة الرسمية حسب المادة', 'Official Ministry Textbooks by Subject')}
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {t('كل سطر يفتح ملف كتاب مادة واحدة مستضافاً على خوادم الوزارة. لا نعرض فهرس «جميع المواد» بديلاً عن الكتب الفردية.', 'Each row opens one subject textbook hosted by the Ministry. A generic “All Subjects” index is not shown as a substitute for individual books.')}
+              {t('كل سطر يفتح ملف كتاب مادة واحدة مستضافاً على خوادم الوزارة. لا تظهر هنا إلا الروابط التي تحققنا منها؛ وتبقى المواد الأخرى منفصلة أدناه دون الادعاء بأن كتبها رُفعت.', 'Each row opens one subject textbook hosted by the Ministry. Only individually verified links appear here; other subjects remain listed below without being falsely marked as uploaded.')}
             </p>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
