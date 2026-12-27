@@ -593,8 +593,8 @@ export const CurriculumPage: React.FC = () => {
       ) : subjectsList.length === 0 ? (
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500">
           {t(
-            'لا توجد مواد مسجلة لهذا الصف والعام الدراسي والترم. لن تُعرض مواد من صفوف أو أعوام أو ترمات أخرى.',
-            'No subjects are registered for this grade, academic year, and term. Content from other grades, years, and terms is not shown.'
+            'لا توجد وحدات أو دروس مستوردة محلياً لهذا الصف حتى الآن. تظهر أعلاه روابط كتب الوزارة التي تحققنا منها فقط؛ ولا نعرض المواد غير المتحقق من كتبها كأنها مرفوعة.',
+            'No in-app units or lessons have been imported for this grade yet. Only individually verified Ministry textbook links appear above; unverified books are not presented as uploaded.'
           )}
         </div>
       ) : (
