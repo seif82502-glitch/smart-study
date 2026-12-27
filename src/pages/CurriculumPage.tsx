@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -119,7 +119,6 @@ interface MinistryTextbookLink {
 
 export const CurriculumPage: React.FC = () => {
   const { subjectCode } = useParams();
-  const location = useLocation();
   const {
     lang,
     t,
@@ -141,11 +140,6 @@ export const CurriculumPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [prepImgErr, setPrepImgErr] = useState(false);
   const [secImgErr, setSecImgErr] = useState(false);
-  const [subjectSearch, setSubjectSearch] = useState(() => new URLSearchParams(location.search).get('search') ?? '');
-
-  useEffect(() => {
-    setSubjectSearch(new URLSearchParams(location.search).get('search') ?? '');
-  }, [location.search]);
 
   const DirArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
@@ -230,19 +224,6 @@ export const CurriculumPage: React.FC = () => {
     return false;
   };
 
-  const searchTerm = normalizeSubject(subjectSearch);
-  const filteredMinistryBooks = ministryBooks.filter((book) =>
-    !searchTerm || normalizeSubject(`${book.subjectNameAr} ${book.resourceTitleAr} ${book.gradeNameAr}`).includes(searchTerm)
-  );
-  const filteredSubjects = subjectsList.filter((subject) => {
-    if (!searchTerm) return true;
-    const subjectText = normalizeSubject(`${subject.nameAr} ${subject.nameEn}`);
-    const matchingBookText = ministryBooks
-      .filter((book) => book.gradeCode === subject.gradeCode && matchesMinistrySubject(book, subject))
-      .map((book) => `${book.subjectNameAr} ${book.resourceTitleAr}`)
-      .join(' ');
-    return normalizeSubject(`${subjectText} ${matchingBookText}`).includes(searchTerm);
-  });
 
   // Subject Detail View
   if (subjectCode) {
@@ -610,11 +591,11 @@ export const CurriculumPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-2">
-            {filteredMinistryBooks.length === 0 ? (
+            {ministryBooks.length === 0 ? (
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
                 {t('لا توجد كتب مطابقة لبحثك.', 'No matching textbooks found.')}
               </div>
-            ) : filteredMinistryBooks.map((book, index) => (
+            ) : ministryBooks.map((book, index) => (
               <div key={book.sourceUrl} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -648,11 +629,11 @@ export const CurriculumPage: React.FC = () => {
             'No in-app units or lessons have been imported for this grade yet. Only individually Ministry-listed Ministry textbook links appear above; unMinistry-listed books are not presented as uploaded.'
           )}
         </div>
-      ) : filteredSubjects.length === 0 ? (
+      ) : subjectsList.length === 0 ? (
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 text-sm text-slate-500">{t('لا توجد مواد مطابقة لبحثك.', 'No matching subjects found.')}</div>
       ) : (
         <div className="space-y-2">
-          {filteredSubjects.map((sub, index) => (
+          {subjectsList.map((sub, index) => (
             <Link
               key={sub.code}
               to={`/curriculum/${sub.code}`}
