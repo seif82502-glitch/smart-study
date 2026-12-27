@@ -92,19 +92,6 @@ interface SubjectDetailData {
   }[];
 }
 
-interface MinistryCatalogBook {
-  gradeCode: string;
-  gradeNameAr: string;
-  term: number;
-  termNameAr: string;
-  subjectNameAr: string;
-  resourceTitleAr: string;
-  format: string;
-  sourceCatalogUrl: string;
-  sourceUrl: string;
-  sourceStatus: string;
-  localCopyStatus: string;
-}
 
 export const CurriculumPage: React.FC = () => {
   const { subjectCode } = useParams();
@@ -127,8 +114,6 @@ export const CurriculumPage: React.FC = () => {
 
   const [subjectsList, setSubjectsList] = useState<SubjectSummary[]>([]);
   const [detail, setDetail] = useState<SubjectDetailData | null>(null);
-  const [ministryBooks, setMinistryBooks] = useState<MinistryCatalogBook[]>([]);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [prepImgErr, setPrepImgErr] = useState(false);
   const [secImgErr, setSecImgErr] = useState(false);
@@ -168,38 +153,7 @@ export const CurriculumPage: React.FC = () => {
     };
   }, [subjectCode, selectedGrade, selectedTrack, selectedYear, selectedTerm, authFetch]);
 
-  useEffect(() => {
-    let active = true;
-    setMinistryBooks([]);
-    setCatalogError(null);
-    cachedFetch(
-      `/api/curriculum/textbooks?grade=${encodeURIComponent(selectedGrade)}&year=${encodeURIComponent(selectedYear)}&term=${selectedTerm}`
-    )
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Failed to load the local Ministry catalog.');
-        return data;
-      })
-      .then((data) => {
-        if (active) {
-          const items = (data.items ?? []) as MinistryCatalogBook[];
-          // Show only direct resources listed by the Ministry. Third-party curated indexes
-          // are not official Ministry uploads and weekly assessments belong on Assessments.
-          setMinistryBooks(items.filter((item) =>
-            item.sourceStatus === 'listed_by_ministry' &&
-            !/تقييم|أداءات|الأداءات/.test(item.resourceTitleAr)
-          ));
-        }
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        console.error('Ministry textbook catalog error:', error);
-        setCatalogError(error instanceof Error ? error.message : 'Failed to load the local Ministry catalog.');
-      });
-    return () => {
-      active = false;
-    };
-  }, [selectedGrade, selectedYear, selectedTerm]);
+
 
   // Subject Detail View
   if (subjectCode) {
@@ -547,82 +501,6 @@ export const CurriculumPage: React.FC = () => {
       </section>
 
 
-      <section className="space-y-4" aria-labelledby="ministry-books-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="ministry-books-heading" className="text-lg font-bold text-slate-900 dark:text-white">
-              {t('مناهج وكتب المواد لهذا الصف', 'Curricula and Subject Textbooks for This Grade')}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {t(
-                'الفهرس محفوظ محلياً. تفتح الروابط من مصادرها الأصلية في علامة تبويب جديدة؛ ولا تُحفظ ملفات PDF داخل المنصة.',
-                'The catalog is stored locally. Links open their original sources in a new tab; PDF files are not stored in this app.'
-              )}
-            </p>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-            {ministryBooks.length} {t('مورد', 'resources')}
-          </span>
-        </div>
-
-        {catalogError ? (
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 text-sm text-amber-800 dark:text-amber-300">
-            {catalogError}
-          </div>
-        ) : ministryBooks.length === 0 ? (
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 text-sm text-slate-500 dark:text-slate-400">
-            <>
-              <p>{t(
-                'لا توجد حالياً روابط كتب مباشرة متحققة من موقع الوزارة لهذا الصف والترم. لن نعرض فهارس خارجية على أنها كتب رسمية.',
-                'There are currently no verified direct Ministry textbook links for this grade and term. Third-party indexes will not be presented as official textbooks.'
-              )}</p>
-              <a href="https://studentbooks.moe.gov.eg/Books/" target="_blank" rel="noopener noreferrer" className="inline-flex mt-3 items-center gap-2 font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline">
-                {t('فتح المكتبة الرسمية لوزارة التربية والتعليم', 'Open the official Ministry textbook library')}
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {ministryBooks.map((book, index) => (
-              <article
-                key={`${book.sourceUrl}-${index}`}
-                className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {book.gradeNameAr}
-                    {' · '}
-                    {book.termNameAr}
-                    {' · '}
-                    {book.format.toUpperCase()}
-                  </div>
-                  <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">
-                    {book.subjectNameAr}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {book.resourceTitleAr}
-                    {' · '}
-                    {book.sourceStatus === 'listed_by_ministry'
-                      ? t('مدرج في فهرس الوزارة', 'Listed in Ministry catalog')
-                      : t('فهرس خارجي لروابط كتب الوزارة', 'Third-party index of Ministry-hosted books')}
-                  </p>
-                </div>
-                <a
-                  href={book.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-between gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline"
-                >
-                  <span>{book.sourceStatus === 'listed_by_ministry' ? t('فتح من موقع الوزارة', 'Open on Ministry site') : t('فتح فهرس الكتب', 'Open textbook index')}</span>
-                  <ExternalLink className="w-4 h-4 shrink-0" />
-                </a>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
       {/* Subjects Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -638,43 +516,28 @@ export const CurriculumPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {subjectsList.map((sub) => (
+        <div className="space-y-2">
+          {subjectsList.map((sub, index) => (
             <Link
               key={sub.code}
               to={`/curriculum/${sub.code}`}
-              className="group bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 hover:border-[#0E5A6D] dark:hover:border-[#22A6B3] rounded-xl p-5 flex flex-col justify-between gap-4 transition-colors"
+              className="group flex items-center justify-between gap-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3 hover:border-[#0E5A6D] dark:hover:border-[#22A6B3] transition-colors"
             >
-              <div>
-                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
-                  <span>
-                    {sub.languageTrack === 'arabic_and_english'
-                      ? t('محتوى مسجل بالعربية والإنجليزية', 'Arabic and English content entries')
-                      : sub.languageTrack === 'english_only'
-                      ? t('محتوى مسجل بالإنجليزية', 'English content entry')
-                      : t('محتوى مسجل بالعربية', 'Arabic content entry')}
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    {sub.unitsCount} {t('وحدات', 'units')} · {sub.lessonsCount} {t('دروس', 'lessons')}
-                    {' · '}
-                    {sub.textbooksCount} {t('كتب متحققة', 'verified books')}
-                  </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-400 font-mono tabular-nums">{index + 1}.</span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#0E5A6D] dark:group-hover:text-[#4DD0E1]">
+                    {lang === 'ar' ? sub.nameAr : sub.nameEn}
+                  </h3>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#0E5A6D] dark:group-hover:text-[#4DD0E1]">
-                  {lang === 'ar' ? sub.nameAr : sub.nameEn}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
-                  {lang === 'ar' ? sub.descriptionAr : sub.descriptionEn}
+                <p className="mt-1 ps-5 text-xs text-slate-500 dark:text-slate-400">
+                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {sub.textbooksCount} {t('كتب متحققة', 'verified textbooks')}
                 </p>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1]">
-                <span className="flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>{t('فتح الوحدات والدروس', 'Explore Units & Lessons')}</span>
-                </span>
+              <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1]">
+                {t('فتح المادة', 'Open subject')}
                 <DirArrow className="w-3.5 h-3.5" />
-              </div>
+              </span>
             </Link>
           ))}
         </div>
