@@ -712,7 +712,6 @@ export async function createApp() {
   app.get('/api/curriculum/subjects', async (req, res) => {
     try {
       const gradeCode = typeof req.query.grade === 'string' ? req.query.grade : undefined;
-      const track = typeof req.query.track === 'string' ? req.query.track : undefined;
       const academicYear = typeof req.query.year === 'string' ? req.query.year : undefined;
       const term = req.query.term === undefined ? undefined : Number(req.query.term);
       if (term !== undefined && term !== 1 && term !== 2) {
@@ -729,13 +728,31 @@ export async function createApp() {
         .from(subjects)
         .where(and(eq(subjects.gradeCode, gradeCode), eq(subjects.academicYear, academicYear)))
         .orderBy(subjects.id);
-      const allUnits = allSubjects.length
-        ? await db
-            .select()
-            .from(units)
-            .where(and(inArray(units.subjectId, allSubjects.map((subject) => subject.id)), eq(units.semester, term)))
-            .orderBy(units.semester, units.orderIndex)
-        : [];
+      const [allUnits, verifiedBooks] = await Promise.all([
+        allSubjects.length
+          ? db
+              .select()
+              .from(units)
+              .where(and(inArray(units.subjectId, allSubjects.map((subject) => subject.id)), eq(units.semester, term)))
+              .orderBy(units.semester, units.orderIndex)
+          : Promise.resolve([]),
+        db
+          .select({
+            id: textbooks.id,
+            subjectCode: textbooks.subjectCode,
+            gradeCode: textbooks.gradeCode,
+          })
+          .from(textbooks)
+          .where(
+            and(
+              eq(textbooks.verificationStatus, 'verified'),
+              eq(textbooks.academicYear, academicYear),
+              eq(textbooks.gradeCode, gradeCode),
+              eq(textbooks.term, term)
+            )
+          ),
+      ]);
+
       const allLessons = allUnits.length
         ? await db
             .select({
@@ -749,46 +766,40 @@ export async function createApp() {
             .from(lessons)
             .where(and(inArray(lessons.unitId, allUnits.map((unit) => unit.id)), eq(lessons.sourceVerified, true)))
         : [];
-      const verifiedBooks = await db
-        .select()
-        .from(textbooks)
-        .where(
-          and(
-            eq(textbooks.verificationStatus, 'verified'),
-            eq(textbooks.academicYear, academicYear),
-            eq(textbooks.gradeCode, gradeCode),
-            eq(textbooks.term, term)
-          )
-        );
 
-      const filtered = allSubjects.filter((s) => {
-        if (track && track !== 'all' && track !== 'general') {
-          if (s.track !== 'all') {
-            if (track === 'scientific_science' && !['scientific', 'scientific_science'].includes(s.track)) return false;
-            if (track === 'scientific_math' && !['scientific', 'scientific_math'].includes(s.track)) return false;
-            if (track === 'literary' && s.track !== 'literary') return false;
-          }
+      const verifiedUnitIds = new Set(allLessons.map((lesson) => lesson.unitId));
+      const unitsBySubject = new Map<number, typeof allUnits>();
+      for (const unit of allUnits) {
+        const current = unitsBySubject.get(unit.subjectId) ?? [];
+        current.push(unit);
+        unitsBySubject.set(unit.subjectId, current);
+      }
+      const lessonsByUnit = new Map<number, typeof allLessons>();
+      for (const lesson of allLessons) {
+        const current = lessonsByUnit.get(lesson.unitId) ?? [];
+        current.push(lesson);
+        lessonsByUnit.set(lesson.unitId, current);
+      }
+      const booksBySubject = new Map<string, number>();
+      for (const book of verifiedBooks) {
+        if (book.gradeCode === gradeCode) {
+          booksBySubject.set(book.subjectCode, (booksBySubject.get(book.subjectCode) ?? 0) + 1);
         }
-        return true;
-      });
+      }
 
-      const verifiedUnitIds = new Set(
-        allLessons.filter((lesson) => lesson.sourceVerified).map((lesson) => lesson.unitId)
-      );
-      const enriched = filtered.map((s) => {
-        const subjUnits = allUnits.filter(
-          (u) => u.subjectId === s.id && (term === undefined || u.semester === term)
+      const enriched = allSubjects.map((subject) => {
+        const subjectUnits = unitsBySubject.get(subject.id) ?? [];
+        const availableUnits = subjectUnits.filter((unit) => verifiedUnitIds.has(unit.id));
+        const lessonsCount = availableUnits.reduce(
+          (count, unit) => count + (lessonsByUnit.get(unit.id)?.length ?? 0),
+          0
         );
-        const availableUnits = subjUnits.filter((unit) => verifiedUnitIds.has(unit.id));
-        const unitIds = new Set(availableUnits.map((u) => u.id));
-        const subjLessons = allLessons.filter((l) => l.sourceVerified && unitIds.has(l.unitId));
-        const subjectBooks = verifiedBooks.filter((book) => book.subjectCode === s.code && book.gradeCode === s.gradeCode);
         return {
-          ...s,
+          ...subject,
           unitsCount: availableUnits.length,
-          lessonsCount: subjLessons.length,
-          textbooksCount: subjectBooks.length,
-          semesters: Array.from(new Set(availableUnits.map((u) => u.semester))).sort(),
+          lessonsCount,
+          textbooksCount: booksBySubject.get(subject.code) ?? 0,
+          semesters: Array.from(new Set(availableUnits.map((unit) => unit.semester))).sort(),
         };
       });
 
