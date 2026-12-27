@@ -93,6 +93,17 @@ interface SubjectDetailData {
 }
 
 
+interface MinistryTextbookLink {
+  gradeCode: string;
+  gradeNameAr: string;
+  termNameAr: string;
+  subjectNameAr: string;
+  resourceTitleAr: string;
+  format: string;
+  sourceUrl: string;
+  sourceStatus: string;
+}
+
 export const CurriculumPage: React.FC = () => {
   const { subjectCode } = useParams();
   const {
@@ -113,6 +124,7 @@ export const CurriculumPage: React.FC = () => {
   } = useApp();
 
   const [subjectsList, setSubjectsList] = useState<SubjectSummary[]>([]);
+  const [ministryBooks, setMinistryBooks] = useState<MinistryTextbookLink[]>([]);
   const [detail, setDetail] = useState<SubjectDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [prepImgErr, setPrepImgErr] = useState(false);
@@ -154,6 +166,32 @@ export const CurriculumPage: React.FC = () => {
   }, [subjectCode, selectedGrade, selectedTrack, selectedYear, selectedTerm, authFetch]);
 
 
+
+  useEffect(() => {
+    let active = true;
+    cachedFetch(
+      `/api/curriculum/textbooks?grade=${encodeURIComponent(selectedGrade)}&year=${encodeURIComponent(selectedYear)}&term=${selectedTerm}`
+    )
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to load Ministry textbook links.');
+        return data;
+      })
+      .then((data) => {
+        if (!active) return;
+        const items = (data.items ?? []) as MinistryTextbookLink[];
+        setMinistryBooks(items.filter((item) =>
+          item.sourceStatus === 'listed_by_ministry' &&
+          item.format.toLowerCase() === 'pdf' &&
+          item.sourceUrl.includes('/StudentBook/')
+        ));
+      })
+      .catch((error) => {
+        console.error('Official Ministry textbook links failed to load:', error);
+        if (active) setMinistryBooks([]);
+      });
+    return () => { active = false; };
+  }, [selectedGrade, selectedYear, selectedTerm]);
 
   // Subject Detail View
   if (subjectCode) {
@@ -500,6 +538,50 @@ export const CurriculumPage: React.FC = () => {
         </button>
       </section>
 
+
+      <section className="space-y-3" aria-labelledby="official-books-heading">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="official-books-heading" className="text-lg font-bold text-slate-900 dark:text-white">
+              {t('كتب الوزارة الرسمية حسب المادة', 'Official Ministry Textbooks by Subject')}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {t('كل سطر يفتح ملف كتاب مادة واحدة مستضافاً على خوادم الوزارة. لا نعرض فهرس «جميع المواد» بديلاً عن الكتب الفردية.', 'Each row opens one subject textbook hosted by the Ministry. A generic “All Subjects” index is not shown as a substitute for individual books.')}
+            </p>
+          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            {ministryBooks.length} {t('كتاباً متحققاً من رابطه', 'verified book links')}
+          </span>
+        </div>
+        {ministryBooks.length === 0 ? (
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
+            {t('لا توجد ملفات كتب مباشرة متحققة لهذا الصف والترم في الفهرس حتى الآن. المواد أدناه تظل منفصلة، ويمكن فتح مصادر الوزارة من المكتبة الرسمية.', 'No direct textbook PDFs have been verified for this grade and term in the local catalog yet. Subjects remain listed separately below; use the official Ministry library for other available books.')}
+            {' '}
+            <a href="https://studentbooks.moe.gov.eg/Books/" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline">
+              {t('المكتبة الرسمية', 'Official library')}
+            </a>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {ministryBooks.map((book, index) => (
+              <div key={book.sourceUrl} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-4 py-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {index + 1}. {book.subjectNameAr}
+                  </div>
+                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {book.gradeNameAr} · {book.termNameAr} · {book.resourceTitleAr}
+                  </div>
+                </div>
+                <a href={book.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline">
+                  {t('فتح كتاب الوزارة', 'Open Ministry textbook')}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Subjects Grid */}
       {loading ? (
