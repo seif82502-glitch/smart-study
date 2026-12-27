@@ -195,23 +195,23 @@ export const LessonPage: React.FC = () => {
       });
 
       const protectAndTranslate = async (input: string): Promise<string> => {
-        if (!input || !/[\\u0600-\\u06FF]/.test(input)) return input;
+        if (!input || !/[\u0600-\u06FF]/.test(input)) return input;
         const protectedParts: string[] = [];
         const protectedText = input.replace(
-          /(```[\\s\\S]*?```|`[^`\\n]+`|\\$\\$[\\s\\S]*?\\$\\$|\\$[^\\$\\n]+\\$|\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\))/g,
+          /(```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]*?\$\$|\$[^\$\n]+\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g,
           (match) => {
             const token = `ZXQKEEP${protectedParts.length}QXZ`;
             protectedParts.push(match);
             return token;
           }
         );
-        const chunks = protectedText.match(/[\\s\\S]{1,1000}/g) ?? [];
+        const chunks = protectedText.match(/[\s\S]{1,1000}/g) ?? [];
         const translatedChunks: string[] = [];
         for (const chunk of chunks) {
           if (translator.measureInputUsage && translator.inputQuota) {
             const usage = await translator.measureInputUsage(chunk);
             if (usage > translator.inputQuota) {
-              const words = chunk.split(/(\\s+)/);
+              const words = chunk.split(/(\s+)/);
               let piece = '';
               for (const word of words) {
                 if (piece && await translator.measureInputUsage(piece + word) > translator.inputQuota) {
@@ -226,37 +226,54 @@ export const LessonPage: React.FC = () => {
           }
           translatedChunks.push(await translator.translate(chunk));
         }
-        return translatedChunks.join('').replace(/ZXQKEEP(\\d+)QXZ/g, (_token, index) => protectedParts[Number(index)] ?? _token);
+        return translatedChunks.join('').replace(/ZXQKEEP(\d+)QXZ/g, (_token, index) => protectedParts[Number(index)] ?? _token);
       };
 
+      const { lesson, unit, subject } = data;
+      const totalTasks = 6 + lesson.learningObjectivesAr.length +
+        lesson.keyDefinitionsAr.length * 2 +
+        lesson.formulasRules.reduce((count, item) => count + 1 + (item.noteAr ? 1 : 0), 0) +
+        lesson.exercisesAr.reduce((count, item) => count + 2 + (item.hint ? 1 : 0), 0);
       let completedTasks = 0;
       const translate = async (value: string): Promise<string> => {
         const result = await protectAndTranslate(value);
         completedTasks += 1;
-        setTranslationProgress(Math.min(99, Math.round((completedTasks / 20) * 100)));
+        setTranslationProgress(Math.min(99, Math.round((completedTasks / totalTasks) * 100)));
         return result;
       };
-      const { lesson, unit, subject } = data;
+
+      const translatedObjectives: string[] = [];
+      for (const item of lesson.learningObjectivesAr) translatedObjectives.push(await translate(item));
+
+      const translatedDefinitions: OfflineLessonTranslation['definitions'] = [];
+      for (const item of lesson.keyDefinitionsAr) {
+        translatedDefinitions.push({ term: await translate(item.term), definition: await translate(item.definition) });
+      }
+
+      const translatedFormulas: OfflineLessonTranslation['formulas'] = [];
+      for (const item of lesson.formulasRules) {
+        translatedFormulas.push({ label: await translate(item.labelAr), note: item.noteAr ? await translate(item.noteAr) : undefined });
+      }
+
+      const translatedExercises: OfflineLessonTranslation['exercises'] = [];
+      for (const item of lesson.exercisesAr) {
+        translatedExercises.push({
+          question: await translate(item.question),
+          hint: item.hint ? await translate(item.hint) : undefined,
+          answer: await translate(item.answer),
+        });
+      }
+
       const translated: OfflineLessonTranslation = {
         title: await translate(lesson.titleAr),
         chapter: await translate(lesson.chapterAr),
         unitTitle: await translate(unit.titleAr),
         subjectName: await translate(subject.nameAr),
         content: await translate(lesson.contentAr),
-        objectives: await Promise.all(lesson.learningObjectivesAr.map(translate)),
-        definitions: await Promise.all(lesson.keyDefinitionsAr.map(async (item) => ({
-          term: await translate(item.term),
-          definition: await translate(item.definition),
-        }))),
-        formulas: await Promise.all(lesson.formulasRules.map(async (item) => ({
-          label: await translate(item.labelAr),
-          note: item.noteAr ? await translate(item.noteAr) : undefined,
-        }))),
-        exercises: await Promise.all(lesson.exercisesAr.map(async (item) => ({
-          question: await translate(item.question),
-          hint: item.hint ? await translate(item.hint) : undefined,
-          answer: await translate(item.answer),
-        }))),
+        objectives: translatedObjectives,
+        definitions: translatedDefinitions,
+        formulas: translatedFormulas,
+        exercises: translatedExercises,
         revisionNotes: await translate(lesson.revisionNotesAr),
       };
       setOfflineTranslation(translated);
