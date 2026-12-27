@@ -52,6 +52,34 @@ interface LessonDetailResponse {
   }[];
 }
 
+interface OfflineLessonTranslation {
+  title: string;
+  chapter: string;
+  unitTitle: string;
+  subjectName: string;
+  content: string;
+  objectives: string[];
+  definitions: { term: string; definition: string }[];
+  formulas: { label: string; note?: string }[];
+  exercises: { question: string; hint?: string; answer: string }[];
+  revisionNotes: string;
+}
+
+type BrowserTranslator = {
+  translate: (text: string) => Promise<string>;
+  measureInputUsage?: (text: string) => Promise<number>;
+  inputQuota?: number;
+};
+
+type BrowserTranslatorApi = {
+  availability: (options: { sourceLanguage: string; targetLanguage: string }) => Promise<string>;
+  create: (options: {
+    sourceLanguage: string;
+    targetLanguage: string;
+    monitor?: (monitor: EventTarget) => void;
+  }) => Promise<BrowserTranslator>;
+};
+
 const SUMMARY_MODES = [
   { id: 'short', ar: 'ملخص سريع', en: 'Short Summary' },
   { id: 'detailed', ar: 'شرح مفصل', en: 'Detailed Summary' },
@@ -73,9 +101,11 @@ export const LessonPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'lesson' | 'definitions' | 'exercises' | 'ai_summary'>('lesson');
   const [revealedAnswers, setRevealedAnswers] = useState<Record<number, boolean>>({});
 
-  // AI Translation state (when official EN does not exist)
-  const [aiTranslation, setAiTranslation] = useState<{ translatedMarkdown: string; disclaimer: string } | null>(null);
+  // On-device Arabic-to-English translation (downloaded once by supported browsers).
+  const [offlineTranslation, setOfflineTranslation] = useState<OfflineLessonTranslation | null>(null);
   const [translating, setTranslating] = useState(false);
+  const [translationProgress, setTranslationProgress] = useState(0);
+  const [translatorAvailability, setTranslatorAvailability] = useState<'checking' | 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported'>('checking');
 
   // AI Summarizer state
   const [summaryMode, setSummaryMode] = useState('short');
@@ -98,10 +128,30 @@ export const LessonPage: React.FC = () => {
   }, [lang]);
 
   useEffect(() => {
+    let active = true;
+    const api = (globalThis as unknown as { Translator?: BrowserTranslatorApi }).Translator;
+    if (!api) {
+      setTranslatorAvailability('unsupported');
+      return;
+    }
+    api.availability({ sourceLanguage: 'ar', targetLanguage: 'en' })
+      .then((status) => {
+        if (!active) return;
+        setTranslatorAvailability(
+          status === 'available' || status === 'downloadable' || status === 'downloading'
+            ? status
+            : 'unavailable'
+        );
+      })
+      .catch(() => active && setTranslatorAvailability('unavailable'));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (!lessonId) return;
     let active = true;
     setLoading(true);
-    setAiTranslation(null);
+    setOfflineTranslation(null);
     setSummaryResult(null);
     authFetch(
       `/api/curriculum/lessons/${encodeURIComponent(lessonId)}?year=${encodeURIComponent(selectedYear)}&term=${selectedTerm}`
@@ -122,18 +172,99 @@ export const LessonPage: React.FC = () => {
   }, [lessonId, authFetch, selectedYear, selectedTerm]);
 
   const handleRequestAiTranslation = async () => {
-    if (!data) return;
+    if (!data || translating) return;
+    const api = (globalThis as unknown as { Translator?: BrowserTranslatorApi }).Translator;
+    if (!api) {
+      setTranslatorAvailability('unsupported');
+      return;
+    }
     setTranslating(true);
+    setTranslationProgress(0);
     try {
-      const res = await authFetch('/api/ai/translate-lesson', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lessonId: data.lesson.id }),
+      // create() is called directly from the button click so Chrome can request
+      // permission to download its Arabic-English language pack when needed.
+      const translator = await api.create({
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+        monitor: (monitor) => {
+          monitor.addEventListener('downloadprogress', (event) => {
+            const loaded = (event as ProgressEvent).loaded;
+            if (Number.isFinite(loaded)) setTranslationProgress(Math.round(loaded * 100));
+          });
+        },
       });
-      const json = await res.json();
-      if (res.ok) setAiTranslation(json);
+
+      const protectAndTranslate = async (input: string): Promise<string> => {
+        if (!input || !/[\\u0600-\\u06FF]/.test(input)) return input;
+        const protectedParts: string[] = [];
+        const protectedText = input.replace(
+          /(```[\\s\\S]*?```|`[^`\\n]+`|\\$\\$[\\s\\S]*?\\$\\$|\\$[^\\$\\n]+\\$|\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\))/g,
+          (match) => {
+            const token = `ZXQKEEP${protectedParts.length}QXZ`;
+            protectedParts.push(match);
+            return token;
+          }
+        );
+        const chunks = protectedText.match(/[\\s\\S]{1,1000}/g) ?? [];
+        const translatedChunks: string[] = [];
+        for (const chunk of chunks) {
+          if (translator.measureInputUsage && translator.inputQuota) {
+            const usage = await translator.measureInputUsage(chunk);
+            if (usage > translator.inputQuota) {
+              const words = chunk.split(/(\\s+)/);
+              let piece = '';
+              for (const word of words) {
+                if (piece && await translator.measureInputUsage(piece + word) > translator.inputQuota) {
+                  translatedChunks.push(await translator.translate(piece));
+                  piece = '';
+                }
+                piece += word;
+              }
+              if (piece) translatedChunks.push(await translator.translate(piece));
+              continue;
+            }
+          }
+          translatedChunks.push(await translator.translate(chunk));
+        }
+        return translatedChunks.join('').replace(/ZXQKEEP(\\d+)QXZ/g, (_token, index) => protectedParts[Number(index)] ?? _token);
+      };
+
+      let completedTasks = 0;
+      const translate = async (value: string): Promise<string> => {
+        const result = await protectAndTranslate(value);
+        completedTasks += 1;
+        setTranslationProgress(Math.min(99, Math.round((completedTasks / 20) * 100)));
+        return result;
+      };
+      const { lesson, unit, subject } = data;
+      const translated: OfflineLessonTranslation = {
+        title: await translate(lesson.titleAr),
+        chapter: await translate(lesson.chapterAr),
+        unitTitle: await translate(unit.titleAr),
+        subjectName: await translate(subject.nameAr),
+        content: await translate(lesson.contentAr),
+        objectives: await Promise.all(lesson.learningObjectivesAr.map(translate)),
+        definitions: await Promise.all(lesson.keyDefinitionsAr.map(async (item) => ({
+          term: await translate(item.term),
+          definition: await translate(item.definition),
+        }))),
+        formulas: await Promise.all(lesson.formulasRules.map(async (item) => ({
+          label: await translate(item.labelAr),
+          note: item.noteAr ? await translate(item.noteAr) : undefined,
+        }))),
+        exercises: await Promise.all(lesson.exercisesAr.map(async (item) => ({
+          question: await translate(item.question),
+          hint: item.hint ? await translate(item.hint) : undefined,
+          answer: await translate(item.answer),
+        }))),
+        revisionNotes: await translate(lesson.revisionNotesAr),
+      };
+      setOfflineTranslation(translated);
+      setTranslationProgress(100);
+      setTranslatorAvailability('available');
     } catch (err) {
-      console.error('Translation failed:', err);
+      console.error('On-device translation failed:', err);
+      setTranslatorAvailability('unavailable');
     } finally {
       setTranslating(false);
     }
@@ -211,15 +342,21 @@ export const LessonPage: React.FC = () => {
 
   const { lesson, unit, subject } = data;
   const objectives =
-    contentLang === 'en' && lesson.learningObjectivesEn.length > 0
+    contentLang === 'en' && offlineTranslation
+      ? offlineTranslation.objectives
+      : contentLang === 'en' && lesson.learningObjectivesEn.length > 0
       ? lesson.learningObjectivesEn
       : lesson.learningObjectivesAr;
   const definitions =
-    contentLang === 'en' && lesson.keyDefinitionsEn.length > 0
+    contentLang === 'en' && offlineTranslation
+      ? offlineTranslation.definitions
+      : contentLang === 'en' && lesson.keyDefinitionsEn.length > 0
       ? lesson.keyDefinitionsEn
       : lesson.keyDefinitionsAr;
   const exercises =
-    contentLang === 'en' && lesson.exercisesEn.length > 0
+    contentLang === 'en' && offlineTranslation
+      ? offlineTranslation.exercises
+      : contentLang === 'en' && lesson.exercisesEn.length > 0
       ? lesson.exercisesEn
       : lesson.exercisesAr;
 
@@ -233,7 +370,7 @@ export const LessonPage: React.FC = () => {
         >
           <BackArrow className="w-3.5 h-3.5" />
           <span>
-            {lang === 'ar' ? subject.nameAr : subject.nameEn} / {lang === 'ar' ? unit.titleAr : unit.titleEn}
+            {lang === 'ar' ? subject.nameAr : offlineTranslation?.subjectName || subject.nameEn} / {lang === 'ar' ? unit.titleAr : offlineTranslation?.unitTitle || unit.titleEn}
           </span>
         </Link>
 
@@ -257,7 +394,7 @@ export const LessonPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              {lang === 'ar' ? lesson.chapterAr : lesson.chapterEn}
+              {lang === 'ar' ? lesson.chapterAr : offlineTranslation?.chapter || lesson.chapterEn}
               {' · '}
               <span className="font-mono tabular-nums">
                 {t('إصدار', 'Version')} {lesson.versionNumber} · {lesson.publishedDate}
@@ -268,7 +405,7 @@ export const LessonPage: React.FC = () => {
                 : t('محتوى غير متحقق من مصدر الوزارة', 'Not verified against an MOE source')}
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-              {contentLang === 'ar' ? lesson.titleAr : lesson.titleEn}
+              {contentLang === 'ar' ? lesson.titleAr : offlineTranslation?.title || lesson.titleEn}
             </h1>
           </div>
 
@@ -344,59 +481,30 @@ export const LessonPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-5">
             {contentLang === 'en' && !(lesson.sourceVerified && lesson.isOfficialEn) ? (
-              <div className="space-y-4">
-                <div className="rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 p-4 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-                  <div className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-2">
-                    <p className="font-semibold">
-                      {t(
-                        'لا توجد نسخة إنجليزية رسمية من وزارة التربية والتعليم لهذه المادة.',
-                        'No Official Ministry English Edition Exists for This Subject'
-                      )}
-                    </p>
-                    <p>
-                      {t(
-                        'وفق سياسة الأمانة العلمية في Smart Study، لا نعرض أي محتوى غير متحقق أو ترجمة آلية بوصفها وثيقة وزارية رسمية. يمكنك طلب ترجمة تعليمية مساعدة بالذكاء الاصطناعي (موسومة بوضوح).',
-                        'Smart Study never presents unverified text or an AI translation as an official Ministry textbook. You can request a clearly labeled AI-generated study translation below.'
-                      )}
-                    </p>
-                    <button
-                      onClick={handleRequestAiTranslation}
-                      disabled={translating}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold"
-                    >
-                      {translating ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Languages className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {translating
-                          ? t('جاري الترجمة بالذكاء الاصطناعي...', 'Generating AI translation...')
-                          : t('إنشاء ترجمة دراسية بالذكاء الاصطناعي (غير رسمية)', 'Generate AI Study Translation (Unofficial)')}
-                      </span>
-                    </button>
-                  </div>
+              offlineTranslation ? (
+                <div className="study-prose text-sm sm:text-base text-slate-800 dark:text-slate-200" dir="ltr">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{offlineTranslation.content}</ReactMarkdown>
                 </div>
-
-                {aiTranslation && (
-                  <div className="space-y-3 pt-2">
-                    <div className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                      {aiTranslation.disclaimer}
-                    </div>
-                    <div className="study-prose text-sm sm:text-base text-slate-800 dark:text-slate-200" dir="ltr">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {aiTranslation.translatedMarkdown}
-                      </ReactMarkdown>
+              ) : (
+                <div className="rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 p-4 space-y-3">
+                  <div className="flex items-start gap-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
+                    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                    <div className="space-y-2">
+                      <p className="font-semibold">{t('لا توجد نسخة إنجليزية رسمية لهذا الدرس. الترجمة التالية تعمل على جهازك بعد تنزيل حزمة اللغة أول مرة.', 'No official English edition exists for this lesson. On-device translation works offline after the language pack is downloaded once.')}</p>
+                      <p>{t('ستتم ترجمة نص الدرس وجميع نواتج التعلم والتعريفات والقوانين والتدريبات والإجابات وملاحظات المراجعة. الصيغ الرياضية والأكواد ستبقى كما هي.', 'The lesson text, objectives, definitions, formula labels and notes, exercises, answers, and revision notes will be translated. Mathematical expressions and code are preserved.')}</p>
                     </div>
                   </div>
-                )}
-              </div>
+                  <button onClick={handleRequestAiTranslation} disabled={translating || translatorAvailability === 'checking' || translatorAvailability === 'unsupported' || translatorAvailability === 'unavailable'} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white text-xs font-semibold">
+                    {translating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Languages className="w-3.5 h-3.5" />}
+                    <span>{translating ? t('جاري تنزيل نموذج الترجمة وتشغيله...', 'Downloading and running the translation model...') : t('ترجمة الدرس بالكامل دون اتصال بعد التنزيل الأول', 'Translate the entire lesson on-device')}</span>
+                  </button>
+                  {translating && <div className="text-xs text-amber-800 dark:text-amber-300">{t('تقدم تنزيل النموذج أو الترجمة:', 'Model download / translation progress:')} {translationProgress}%</div>}
+                  {translatorAvailability === 'unsupported' && <p className="text-xs text-red-700">{t('يتطلب ذلك Chrome 138 أو أحدث على الكمبيوتر أو Edge 148 أو أحدث. لا يدعم هذا المتصفح الترجمة المحلية.', 'Requires Chrome 138+ desktop or Edge 148+. This browser does not support on-device translation.')}</p>}
+                  {translatorAvailability === 'unavailable' && <p className="text-xs text-red-700">{t('حزمة الترجمة العربية إلى الإنجليزية غير متاحة على هذا الجهاز أو تعذر تنزيلها. تحقق من دعم المتصفح والاتصال بالإنترنت للتنزيل الأول.', 'Arabic-to-English translation is unavailable on this device or the model download failed. Check browser support and internet access for the first download.')}</p>}
+                </div>
+              )
             ) : (
-              <div
-                dir={contentLang === 'ar' ? 'rtl' : 'ltr'}
-                className="space-y-4 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-8 whitespace-pre-line"
-              >
+              <div dir={contentLang === 'ar' ? 'rtl' : 'ltr'} className="space-y-4 text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-8 whitespace-pre-line">
                 {contentLang === 'ar' ? lesson.contentAr : lesson.contentEn}
               </div>
             )}
@@ -513,14 +621,14 @@ export const LessonPage: React.FC = () => {
                     className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 space-y-1.5"
                   >
                     <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                      {lang === 'ar' ? f.labelAr : f.labelEn}
+                      {lang === 'ar' ? f.labelAr : offlineTranslation?.formulas[i]?.label || f.labelEn}
                     </div>
                     <div className="font-mono text-sm sm:text-base font-semibold text-slate-900 dark:text-white" dir="ltr">
                       {f.expression}
                     </div>
                     {(f.noteAr || f.noteEn) && (
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {lang === 'ar' ? f.noteAr : f.noteEn}
+                        {lang === 'ar' ? f.noteAr : offlineTranslation?.formulas[i]?.note || f.noteEn}
                       </div>
                     )}
                   </div>
@@ -539,7 +647,9 @@ export const LessonPage: React.FC = () => {
               {t('ملاحظات المراجعة السريعة', 'Quick Revision Notes')}
             </h2>
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              {contentLang === 'en' && lesson.revisionNotesEn
+              {contentLang === 'en' && offlineTranslation
+                ? offlineTranslation.revisionNotes
+                : contentLang === 'en' && lesson.revisionNotesEn
                 ? lesson.revisionNotesEn
                 : lesson.revisionNotesAr}
             </p>
