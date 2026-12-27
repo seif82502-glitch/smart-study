@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
@@ -14,7 +14,6 @@ import {
   Search,
   Sparkles,
   X,
-  Languages,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LocalAuthModal } from './LocalAuthModal';
@@ -22,7 +21,6 @@ import { LocalAuthModal } from './LocalAuthModal';
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     lang,
-    setLang,
     t,
     profile,
     firebaseUser,
@@ -82,9 +80,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       end: false,
     },
   ];
-  const visibleNavItems = navItems.filter((item) =>
-    item.label.toLocaleLowerCase().includes(sidebarSearch.trim().toLocaleLowerCase())
-  );
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setSidebarSearch(location.pathname.startsWith('/curriculum') ? (params.get('search') ?? '') : '');
+  }, [location.pathname, location.search]);
+
+  const submitCurriculumSearch = (value: string) => {
+    setSidebarSearch(value);
+    const query = value.trim();
+    navigate(query ? `/curriculum?search=${encodeURIComponent(query)}` : '/curriculum', { replace: true });
+  };
 
   const currentGradeObj = grades.find((g) => g.code === selectedGrade);
 
@@ -196,15 +201,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <input
               type="search"
               value={sidebarSearch}
-              onChange={(event) => setSidebarSearch(event.target.value)}
-              placeholder={t('ابحث في الأقسام...', 'Find a section...')}
-              aria-label={t('ابحث في الأقسام', 'Search sections')}
+              onChange={(event) => submitCurriculumSearch(event.target.value)}
+              placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or books...')}
+              aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
             />
           </label>
-          {visibleNavItems.length === 0 && (
-            <p className="sidebar-search-empty">{t('لا توجد أقسام مطابقة', 'No matching sections')}</p>
-          )}
-          {visibleNavItems.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -243,15 +245,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-            >
-              <Languages className="w-3.5 h-3.5" />
-              <span className="utility-label">{lang === 'ar' ? 'English' : 'العربية'}</span>
-            </button>
-          </div>
         </div>
       </aside>
 
@@ -305,6 +298,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </select>
             </div>
             <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+              <label className="sidebar-search mb-3">
+                <Search className="w-4 h-4 shrink-0" />
+                <input
+                  type="search"
+                  value={sidebarSearch}
+                  onChange={(event) => submitCurriculumSearch(event.target.value)}
+                  placeholder={t('ابحث عن مادة أو كتاب...', 'Search subjects or books...')}
+                  aria-label={t('البحث في المواد والكتب', 'Search subjects and textbooks')}
+                />
+              </label>
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -327,14 +330,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 );
               })}
             </nav>
-            <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex gap-2">
-              <button
-                onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-                className="flex-1 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700"
-              >
-                {lang === 'ar' ? 'English' : 'العربية'}
-              </button>
-            </div>
           </div>
         </div>
       )}
