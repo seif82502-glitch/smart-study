@@ -1118,17 +1118,13 @@ export async function createApp() {
   // ==================== BILINGUAL CURRICULUM SEARCH ENGINE ====================
   app.get('/api/search', async (req, res) => {
     try {
-      const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
       const gradeCode = typeof req.query.grade === 'string' && req.query.grade !== 'all' ? req.query.grade : undefined;
       const subjectCode = typeof req.query.subject === 'string' && req.query.subject !== 'all' ? req.query.subject : undefined;
       const semester = req.query.semester && req.query.semester !== 'all' ? Number(req.query.semester) : undefined;
       const academicYear = typeof req.query.year === 'string' && req.query.year !== 'all' ? req.query.year : undefined;
-      if (semester !== undefined && semester !== 1 && semester !== 2) {
-        return res.status(400).json({ error: 'semester must be 1 or 2.' });
-      }
-      if (!gradeCode || !semester || !academicYear) {
-        return res.status(400).json({ error: 'Search requires a selected Egyptian grade, academic year, and term.' });
-      }
+      if (semester !== undefined && semester !== 1 && semester !== 2) return res.status(400).json({ error: 'semester must be 1 or 2.' });
+      if (!gradeCode || !semester || !academicYear) return res.status(400).json({ error: 'Search requires a selected Egyptian grade, academic year, and term.' });
 
       const lessonFilters = [
         eq(lessons.sourceVerified, true),
@@ -1137,12 +1133,33 @@ export async function createApp() {
         eq(units.semester, semester),
       ];
       if (subjectCode) lessonFilters.push(eq(subjects.code, subjectCode));
-      const allLessonRows = await db
-        .select({ lesson: lessons, unit: units, subject: subjects })
+      if (q) {
+        const pattern = `%${q.replace(/[\\%_]/g, '\\\\$&')}%`;
+        lessonFilters.push(or(
+          ilike(lessons.titleAr, pattern), ilike(lessons.titleEn, pattern),
+          ilike(lessons.chapterAr, pattern), ilike(lessons.chapterEn, pattern),
+          ilike(lessons.contentAr, pattern), ilike(lessons.contentEn, pattern),
+          ilike(lessons.revisionNotesAr, pattern),
+          ilike(units.titleAr, pattern), ilike(units.titleEn, pattern),
+          ilike(subjects.nameAr, pattern), ilike(subjects.nameEn, pattern)
+        ));
+      }
+      const lessonRows = await db
+        .select({
+          id: lessons.id, titleAr: lessons.titleAr, titleEn: lessons.titleEn,
+          chapterAr: lessons.chapterAr, chapterEn: lessons.chapterEn,
+          contentAr: lessons.contentAr, contentEn: lessons.contentEn,
+          keyDefinitionsAr: lessons.keyDefinitionsAr, formulasRules: lessons.formulasRules,
+          isOfficialEn: lessons.isOfficialEn, unitTitleAr: units.titleAr,
+          unitTitleEn: units.titleEn, semester: units.semester,
+          subjectCode: subjects.code, subjectNameAr: subjects.nameAr,
+          subjectNameEn: subjects.nameEn, gradeCode: subjects.gradeCode,
+        })
         .from(lessons)
         .innerJoin(units, eq(lessons.unitId, units.id))
         .innerJoin(subjects, eq(units.subjectId, subjects.id))
-        .where(and(...lessonFilters));
+        .where(and(...lessonFilters))
+        .limit(50);
 
       const assessmentFilters = [
         eq(ministryAssessments.isOfficialVerified, true),
@@ -1151,62 +1168,38 @@ export async function createApp() {
         eq(ministryAssessments.semester, semester),
       ];
       if (subjectCode) assessmentFilters.push(eq(ministryAssessments.subjectCode, subjectCode));
-      const allAssessments = await db
+      if (q) {
+        const pattern = `%${q.replace(/[\\%_]/g, '\\\\$&')}%`;
+        assessmentFilters.push(or(
+          ilike(ministryAssessments.titleAr, pattern),
+          ilike(ministryAssessments.titleEn, pattern),
+          ilike(ministryAssessments.periodLabelAr, pattern),
+          ilike(ministryAssessments.periodLabelEn, pattern),
+          ilike(ministryAssessments.descriptionAr, pattern),
+          ilike(ministryAssessments.descriptionEn, pattern)
+        ));
+      }
+      const matchedAssessments = await db
         .select()
         .from(ministryAssessments)
-        .where(and(...assessmentFilters));
-      const qLower = q.toLowerCase();
+        .where(and(...assessmentFilters))
+        .limit(30);
 
-      const matchedLessons = allLessonRows
-        .filter((row) => {
-          if (!qLower) return true;
-          const haystack = [
-            row.lesson.titleAr,
-            row.lesson.titleEn,
-            row.lesson.contentAr,
-            row.lesson.contentEn ?? '',
-            row.unit.titleAr,
-            row.unit.titleEn,
-            row.subject.nameAr,
-            row.subject.nameEn,
-            JSON.stringify(row.lesson.keyDefinitionsAr),
-            JSON.stringify(row.lesson.keyDefinitionsEn),
-            JSON.stringify(row.lesson.formulasRules),
-            row.lesson.revisionNotesAr,
-          ]
-            .join(' ')
-            .toLowerCase();
-          return haystack.includes(qLower);
-        })
-        .map((row) => ({
-          id: row.lesson.id,
-          titleAr: row.lesson.titleAr,
-          titleEn: row.lesson.titleEn,
-          chapterAr: row.lesson.chapterAr,
-          chapterEn: row.lesson.chapterEn,
-          unitTitleAr: row.unit.titleAr,
-          unitTitleEn: row.unit.titleEn,
-          semester: row.unit.semester,
-          subjectCode: row.subject.code,
-          subjectNameAr: row.subject.nameAr,
-          subjectNameEn: row.subject.nameEn,
-          gradeCode: row.subject.gradeCode,
-          isOfficialEn: row.lesson.isOfficialEn,
-          snippetAr: row.lesson.contentAr.slice(0, 180) + '...',
-          snippetEn: row.lesson.contentEn ? row.lesson.contentEn.slice(0, 180) + '...' : null,
-          formulasCount: (row.lesson.formulasRules ?? []).length,
-          definitionsCount: (row.lesson.keyDefinitionsAr ?? []).length,
-        }));
-
-      const matchedAssessments = allAssessments.filter((a) => {
-        if (!qLower) return true;
-        const hay = `${a.titleAr} ${a.titleEn} ${a.periodLabelAr} ${a.periodLabelEn} ${a.descriptionAr} ${a.descriptionEn}`.toLowerCase();
-        return hay.includes(qLower);
-      });
-
+      res.set('Cache-Control', 'private, max-age=15');
       res.json({
         query: q,
-        lessons: matchedLessons,
+        lessons: lessonRows.map((row) => ({
+          id: row.id, titleAr: row.titleAr, titleEn: row.titleEn,
+          chapterAr: row.chapterAr, chapterEn: row.chapterEn,
+          unitTitleAr: row.unitTitleAr, unitTitleEn: row.unitTitleEn,
+          semester: row.semester, subjectCode: row.subjectCode,
+          subjectNameAr: row.subjectNameAr, subjectNameEn: row.subjectNameEn,
+          gradeCode: row.gradeCode, isOfficialEn: row.isOfficialEn,
+          snippetAr: row.contentAr.slice(0, 180) + '...',
+          snippetEn: row.contentEn ? row.contentEn.slice(0, 180) + '...' : null,
+          formulasCount: (row.formulasRules ?? []).length,
+          definitionsCount: (row.keyDefinitionsAr ?? []).length,
+        })),
         assessments: matchedAssessments,
       });
     } catch (error: any) {
