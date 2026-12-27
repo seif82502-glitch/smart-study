@@ -226,6 +226,11 @@ export const CurriculumPage: React.FC = () => {
     }
 
     const { subject, units, versions, textbooks } = detail;
+    const subjectMinistryBooks = ministryBooks.filter((book) =>
+      book.gradeCode === subject.gradeCode &&
+      book.subjectNameAr.trim() === subject.nameAr.trim()
+    );
+    const hasVerifiedBookLink = textbooks.length > 0 || subjectMinistryBooks.length > 0;
 
     return (
       <div className="space-y-6">
@@ -255,7 +260,7 @@ export const CurriculumPage: React.FC = () => {
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {lang === 'ar' ? subject.descriptionAr : subject.descriptionEn}
             </p>
-            {textbooks.length === 0 && (
+            {!hasVerifiedBookLink && (
               <p className="text-xs text-amber-800 dark:text-amber-300">
                 {t(
                   'لا يتوفر كتاب PDF متحقق منه لهذا الصف والعام الدراسي والترم والمادة.',
@@ -274,6 +279,19 @@ export const CurriculumPage: React.FC = () => {
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>{t('تحميل الكتاب المعتمد', 'Download verified textbook')} · {book.version}</span>
+              </a>
+            ))}
+            {subjectMinistryBooks.map((book) => (
+              <a
+                key={book.sourceUrl}
+                href={book.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0E5A6D] hover:bg-[#0B4A5A] dark:bg-[#1A7D94] text-white text-xs font-semibold whitespace-nowrap"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{t('فتح كتاب الوزارة المتحقق', 'Open verified Ministry PDF')}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             ))}
             <Link
@@ -626,7 +644,7 @@ export const CurriculumPage: React.FC = () => {
                   </h3>
                 </div>
                 <p className="mt-1 ps-5 text-xs text-slate-500 dark:text-slate-400">
-                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {sub.textbooksCount} {t('كتب متحققة', 'verified textbooks')}
+                  {sub.unitsCount} {t('وحدة', 'units')} · {sub.lessonsCount} {t('درس', 'lessons')} · {Math.max(sub.textbooksCount, ministryBooks.filter((book) => book.gradeCode === sub.gradeCode && book.subjectNameAr.trim() === sub.nameAr.trim()).length)} {t('كتب متحققة', 'verified textbooks')}
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1]">
