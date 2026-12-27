@@ -790,8 +790,11 @@ export async function createApp() {
           textbooksCount: subjectBooks.length,
           semesters: Array.from(new Set(availableUnits.map((u) => u.semester))).sort(),
         };
-      }).filter((subject) => subject.unitsCount > 0 || subject.textbooksCount > 0);
+      });
 
+      // Return every configured subject for the selected grade and year.
+      // Verification gates lesson and textbook content above; they must not hide
+      // the subject itself when its verified content has not been imported yet.
       res.json({ subjects: enriched });
     } catch (error: any) {
       console.error('List subjects error:', error);
