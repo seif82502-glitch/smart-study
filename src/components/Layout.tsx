@@ -10,11 +10,9 @@ import {
   LogIn,
   LogOut,
   Menu,
-  Moon,
   RefreshCw,
   Search,
   Sparkles,
-  Sun,
   X,
   Languages,
 } from 'lucide-react';
@@ -26,8 +24,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     lang,
     setLang,
     t,
-    theme,
-    toggleTheme,
     profile,
     firebaseUser,
     isAuthenticated,
@@ -255,13 +251,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <Languages className="w-3.5 h-3.5" />
               <span className="utility-label">{lang === 'ar' ? 'English' : 'العربية'}</span>
             </button>
-            <button
-              onClick={toggleTheme}
-              aria-label={t('تبديل المظهر', 'Toggle theme')}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
           </div>
         </div>
       </aside>
@@ -344,12 +333,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 className="flex-1 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700"
               >
                 {lang === 'ar' ? 'English' : 'العربية'}
-              </button>
-              <button
-                onClick={toggleTheme}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"
-              >
-                {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </button>
             </div>
           </div>
