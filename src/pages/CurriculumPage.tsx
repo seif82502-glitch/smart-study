@@ -134,6 +134,12 @@ export const CurriculumPage: React.FC = () => {
   const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
 
   useEffect(() => {
+    if (selectedGrade !== 'sec3' && selectedTrack !== 'all') {
+      setSelectedTrack('all');
+    }
+  }, [selectedGrade, selectedTrack, setSelectedTrack]);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     if (subjectCode) {
@@ -149,7 +155,9 @@ export const CurriculumPage: React.FC = () => {
     } else {
       const qs = new URLSearchParams();
       if (selectedGrade) qs.set('grade', selectedGrade);
-      if (selectedTrack && selectedTrack !== 'all') qs.set('track', selectedTrack);
+      if (selectedGrade === 'sec3' && selectedTrack && selectedTrack !== 'all') {
+        qs.set('track', selectedTrack);
+      }
       qs.set('year', selectedYear);
       qs.set('term', String(selectedTerm));
       cachedFetch(`/api/curriculum/subjects?${qs.toString()}`)
@@ -398,7 +406,8 @@ export const CurriculumPage: React.FC = () => {
   }
 
   // Grade availability comes from the configurable Egyptian grade catalog.
-  const isSecondaryUpper = selectedGrade === 'sec2' || selectedGrade === 'sec3';
+  // Tracks apply to Secondary 3 only. Other grades must never inherit a stale track filter.
+  const showTrackSelector = selectedGrade === 'sec3';
 
   return (
     <div className="space-y-8">
@@ -476,7 +485,10 @@ export const CurriculumPage: React.FC = () => {
               .map((g) => (
                 <button
                   key={g.code}
-                  onClick={() => setSelectedGrade(g.code)}
+                  onClick={() => {
+                    setSelectedGrade(g.code);
+                    setSelectedTrack('all');
+                  }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     selectedGrade === g.code
                       ? 'bg-[#0E5A6D] text-white dark:bg-[#1A7D94]'
@@ -500,7 +512,7 @@ export const CurriculumPage: React.FC = () => {
             })()}
           </h1>
 
-          {isSecondaryUpper && (
+          {showTrackSelector && (
             <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
               {[
                 { id: 'all', ar: 'كل الشعب', en: 'All Tracks' },
@@ -511,6 +523,7 @@ export const CurriculumPage: React.FC = () => {
                 <button
                   key={tr.id}
                   onClick={() => setSelectedTrack(tr.id)}
+                  aria-pressed={selectedTrack === tr.id}
                   className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedTrack === tr.id
                       ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-white shadow-xs'
