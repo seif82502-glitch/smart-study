@@ -395,7 +395,7 @@ export const LessonPage: React.FC = () => {
         >
           <BackArrow className="w-3.5 h-3.5" />
           <span>
-            {lang === 'ar' ? subject.nameAr : offlineTranslation?.subjectName || subject.nameEn} / {lang === 'ar' ? unit.titleAr : offlineTranslation?.unitTitle || unit.titleEn}
+            {contentLang === 'ar' ? subject.nameAr : offlineTranslation?.subjectName || subject.nameEn} / {contentLang === 'ar' ? unit.titleAr : offlineTranslation?.unitTitle || unit.titleEn}
           </span>
         </Link>
 
