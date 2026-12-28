@@ -125,7 +125,14 @@ export const AssessmentsPage: React.FC = () => {
       .then((data) => {
         if (active) {
           const catalogItems = (data.items ?? []) as MinistryCatalogAssessment[];
-          setMinistryAssessments(catalogItems.filter((item) => item.sourceStatus === 'listed_by_ministry'));
+          setMinistryAssessments(
+            catalogItems.filter(
+              (item) =>
+                item.sourceStatus === 'listed_by_ministry' &&
+                item.format === 'link' &&
+                /تقييمات|assessment/i.test(item.resourceTitleAr)
+            )
+          );
         }
       })
       .catch((error) => console.error('Ministry assessments catalog error:', error));
