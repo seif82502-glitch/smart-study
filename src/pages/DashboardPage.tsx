@@ -220,11 +220,7 @@ export const DashboardPage: React.FC = () => {
               <BookOpen className="w-12 h-12" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent flex items-end p-5">
-            <div className="text-xs text-white/90 font-medium">
-              {t('مرجع معتمد من بوابة وزارة التربية والتعليم المصرية (moe.gov.eg)', 'Aligned with Egyptian Ministry of Education Portals (moe.gov.eg)')}
-            </div>
-          </div>
+
         </div>
       </section>
 
