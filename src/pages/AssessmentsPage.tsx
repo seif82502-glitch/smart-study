@@ -77,7 +77,6 @@ const ASSESSMENT_TYPES = [
 
 export const AssessmentsPage: React.FC = () => {
   const { lang, t, grades, academicYears, selectedGrade, setSelectedGrade, selectedYear, setSelectedYear, selectedTerm, setSelectedTerm, authFetch } = useApp();
-  const [typeFilter, setTypeFilter] = useState<string>('all');
 
   const [items, setItems] = useState<AssessmentItem[]>([]);
   const [ministryAssessments, setMinistryAssessments] = useState<MinistryCatalogAssessment[]>([]);
@@ -98,7 +97,6 @@ export const AssessmentsPage: React.FC = () => {
     const qs = new URLSearchParams();
     qs.set('grade', selectedGrade);
     qs.set('semester', String(selectedTerm));
-    if (typeFilter !== 'all') qs.set('type', typeFilter);
     qs.set('year', selectedYear);
 
     cachedFetch(`/api/assessments?${qs.toString()}`)
@@ -109,7 +107,7 @@ export const AssessmentsPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [selectedGrade, selectedTerm, selectedYear, typeFilter]);
+  }, [selectedGrade, selectedTerm, selectedYear]);
 
   useEffect(() => {
     let active = true;
@@ -296,33 +294,17 @@ export const AssessmentsPage: React.FC = () => {
 
           <div className="flex items-end">
             <a
-              href="https://studentbooks.moe.gov.eg/Performance_Assessments/"
+              href="https://ellibrary.moe.gov.eg/Performance_Assessments/"
               target="_blank"
               rel="noreferrer"
               className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-[#0E5A6D] text-[#0E5A6D] dark:border-[#22A6B3] dark:text-[#4DD0E1] hover:bg-[#0E5A6D]/5 text-xs font-semibold whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>{t('فتح بوابة الوزارة مباشرة', 'Open moe.gov.eg Portal')}</span>
+              <span>{t('فتح بوابة الوزاره مباشرة', 'Open Ministry Portal Directly')}</span>
             </a>
           </div>
         </div>
 
-        {/* Assessment Type Segmented Filter */}
-        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-          {ASSESSMENT_TYPES.map((tp) => (
-            <button
-              key={tp.id}
-              onClick={() => setTypeFilter(tp.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                typeFilter === tp.id
-                  ? 'bg-[#0E5A6D] text-white dark:bg-[#1A7D94]'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-              }`}
-            >
-              {lang === 'ar' ? tp.ar : tp.en}
-            </button>
-          ))}
-        </div>
       </section>
 
       {ministryAssessments.length > 0 && (
@@ -391,16 +373,19 @@ export const AssessmentsPage: React.FC = () => {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-2">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-8 sm:p-10 text-center space-y-4">
           <p className="text-sm font-semibold text-slate-900 dark:text-white">
-            {t('لا توجد تقييمات مطابقة لخيارات التصفية.', 'No assessments match the selected filters.')}
+            {t('يمكنك فتح بوابة تقييمات وزارة التربية والتعليم مباشرة للاطلاع على تقييمات صفك.', 'Open the Ministry of Education assessment portal to view assessments for your grade.')}
           </p>
-          <button
-            onClick={() => setTypeFilter('all')}
-            className="text-xs font-semibold text-[#0E5A6D] dark:text-[#4DD0E1] hover:underline"
+          <a
+            href="https://ellibrary.moe.gov.eg/Performance_Assessments/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#0E5A6D] hover:bg-[#0B4A5A] dark:bg-[#1A7D94] text-white text-sm font-semibold"
           >
-            {t('إعادة ضبط الفلاتر', 'Reset filters')}
-          </button>
+            <ExternalLink className="w-4 h-4" />
+            <span>{t('فتح بوابة الوزاره مباشرة', 'Open Ministry Portal Directly')}</span>
+          </a>
         </div>
       ) : (
         <div className="space-y-4">
